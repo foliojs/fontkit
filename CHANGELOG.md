@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Take the varied metrics of composite glyphs from the component with useMyMetrics, like HarfBuzz
 - Read glyph advance widths and left side bearings from transformed WOFF2 horizontal metrics (#466).
 
 ### [3.1.1] - 15-12-2026
