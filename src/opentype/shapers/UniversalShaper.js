@@ -79,6 +79,23 @@ export class UniversalShaper extends DefaultShaper {
   ];
 
   static zeroMarkWidths = 'BEFORE_GPOS';
+  static manualZWJ = new Set([
+    'akhn',
+    'rphf',
+    'pref',
+    'rkrf',
+    'abvf',
+    'blwf',
+    'half',
+    'pstf',
+    'vatu',
+    'cjct',
+    'abvs',
+    'blws',
+    'haln',
+    'pres',
+    'psts',
+  ]);
   static planFeatures(plan) {
     plan.addStage(setupSyllables);
 

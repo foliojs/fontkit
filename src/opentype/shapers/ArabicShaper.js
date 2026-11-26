@@ -126,6 +126,17 @@ export class ArabicShaper extends DefaultShaper {
     'phlp', // Psalter Pahlavi
   ];
 
+  static manualZWJ = new Set([
+    'ccmp',
+    'locl',
+    ...FEATURES,
+    'rlig',
+    'calt',
+    'liga',
+    'clig',
+    'mset',
+  ]);
+
   static planFeatures(plan) {
     plan.add(['ccmp', 'locl']);
     for (let i = 0; i < FEATURES.length; i++) {

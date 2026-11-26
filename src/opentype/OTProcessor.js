@@ -41,6 +41,7 @@ export default class OTProcessor {
     this.positions = []; // only used by GPOS
     this.ligatureID = 1;
     this.currentFeature = null;
+    this.isMatchingContext = false;
   }
 
   findScript(script) {
@@ -208,7 +209,9 @@ export default class OTProcessor {
   applyLookups(lookups, glyphs, positions) {
     this.glyphs = glyphs;
     this.positions = positions;
-    this.glyphIterator = new GlyphIterator(glyphs);
+    this.glyphIterator = new GlyphIterator(glyphs, {}, (glyph) =>
+      this.isSkippable(glyph),
+    );
 
     for (let { feature, lookup } of lookups) {
       this.currentFeature = feature;
@@ -233,9 +236,15 @@ export default class OTProcessor {
             }
           }
         }
-        this.glyphIterator.move(direction);
+        // Apply lookups to default ignorables too, which only matching skips:
+        this.glyphIterator.move(direction, () => true);
       }
     }
+  }
+
+  // Skip default ignorables when matching, like HarfBuzz does in GPOS:
+  isSkippable(glyph) {
+    return glyph.isDefaultIgnorable;
   }
 
   // Return whether a subtable matched. On success, leave glyphIterator immediately
@@ -356,10 +365,20 @@ export default class OTProcessor {
     return -1;
   }
 
-  match(sequenceIndex, sequence, fn, matched) {
+  // Match the sequence that starts `sequenceIndex` glyphs away. The backtrack
+  // and lookahead are context, which skips joiners differently in GSUB:
+  match(sequenceIndex, sequence, fn, matched, isContext = false) {
     let pos = this.glyphIterator.index;
-    let glyph = this.glyphIterator.increment(sequenceIndex);
     let idx = 0;
+    // A default ignorable that the sequence lists is matched, not skipped:
+    let accepts = (glyph) => idx < sequence.length && fn(sequence[idx], glyph);
+    if (isContext && sequenceIndex > 1) {
+      // Step over the input before the lookahead as when matching the input:
+      this.glyphIterator.increment(sequenceIndex - 1);
+      sequenceIndex = 1;
+    }
+    this.isMatchingContext = isContext;
+    let glyph = this.glyphIterator.increment(sequenceIndex, accepts);
 
     while (idx < sequence.length && glyph && fn(sequence[idx], glyph)) {
       if (matched) {
@@ -367,10 +386,11 @@ export default class OTProcessor {
       }
 
       idx++;
-      glyph = this.glyphIterator.next();
+      glyph = this.glyphIterator.next(accepts);
     }
 
     this.glyphIterator.index = pos;
+    this.isMatchingContext = false;
     if (idx < sequence.length) {
       return false;
     }
@@ -378,11 +398,13 @@ export default class OTProcessor {
     return matched || true;
   }
 
-  sequenceMatches(sequenceIndex, sequence) {
+  sequenceMatches(sequenceIndex, sequence, isContext) {
     return this.match(
       sequenceIndex,
       sequence,
       (component, glyph) => component === glyph.id,
+      null,
+      isContext,
     );
   }
 
@@ -402,11 +424,13 @@ export default class OTProcessor {
     );
   }
 
-  coverageSequenceMatches(sequenceIndex, sequence) {
+  coverageSequenceMatches(sequenceIndex, sequence, isContext) {
     return this.match(
       sequenceIndex,
       sequence,
       (coverage, glyph) => this.coverageIndex(coverage, glyph.id) >= 0,
+      null,
+      isContext,
     );
   }
 
@@ -433,11 +457,13 @@ export default class OTProcessor {
     return 0;
   }
 
-  classSequenceMatches(sequenceIndex, sequence, classDef) {
+  classSequenceMatches(sequenceIndex, sequence, classDef, isContext) {
     return this.match(
       sequenceIndex,
       sequence,
       (classID, glyph) => classID === this.getClassID(glyph.id, classDef),
+      null,
+      isContext,
     );
   }
 
@@ -506,9 +532,10 @@ export default class OTProcessor {
             this.sequenceMatches(
               -rule.backtrack.length,
               [...rule.backtrack].reverse(),
+              true,
             ) &&
             this.sequenceMatches(1, rule.input) &&
-            this.sequenceMatches(1 + rule.input.length, rule.lookahead)
+            this.sequenceMatches(1 + rule.input.length, rule.lookahead, true)
           ) {
             return this.applyLookupList(
               rule.lookupRecords,
@@ -537,12 +564,14 @@ export default class OTProcessor {
               -rule.backtrack.length,
               [...rule.backtrack].reverse(),
               table.backtrackClassDef,
+              true,
             ) &&
             this.classSequenceMatches(1, rule.input, table.inputClassDef) &&
             this.classSequenceMatches(
               1 + rule.input.length,
               rule.lookahead,
               table.lookaheadClassDef,
+              true,
             )
           ) {
             return this.applyLookupList(
@@ -560,11 +589,13 @@ export default class OTProcessor {
           this.coverageSequenceMatches(
             -table.backtrackGlyphCount,
             [...table.backtrackCoverage].reverse(),
+            true,
           ) &&
           this.coverageSequenceMatches(0, table.inputCoverage) &&
           this.coverageSequenceMatches(
             table.inputGlyphCount,
             table.lookaheadCoverage,
+            true,
           )
         ) {
           return this.applyLookupList(
