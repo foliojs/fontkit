@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Skip default ignorables such as soft hyphens when matching lookups, like HarfBuzz, so kerning and ligatures apply across them, except for joiners and hidden ones in GSUB
 - Read glyph advance widths and left side bearings from transformed WOFF2 horizontal metrics (#466).
 
 ### [3.1.1] - 15-12-2026
