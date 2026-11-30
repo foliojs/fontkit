@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix CFF arithmetic, stack and storage operators: they no longer throw a ReferenceError, and sub, div, exch, put, ifelse, index and roll take their operands in the order of the Type 2 charstring format (#450)
 - Round the GPOS kerning and anchor deltas of variations to whole units like HarfBuzz
 - Round the MVAR deltas of variations to whole units like HarfBuzz, so their ascent, descent and other metrics are whole numbers
 - Apply a lookup that a feature lists more than once only once, like HarfBuzz, so kerning is no longer doubled in such fonts
