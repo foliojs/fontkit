@@ -2,6 +2,106 @@ import * as fontkit from 'fontkit';
 import assert from 'assert';
 import * as r from 'restructure';
 
+// Builds a minimal OpenType font whose CFF table holds one glyph for each of
+// the given Type 2 charstrings (written as text, e.g. '100 200 rmoveto endchar').
+// Glyph 0 is .notdef, so the charstrings start at glyph 1.
+function buildCFFFont(charstrings) {
+  // prettier-ignore
+  const operators = {
+    rmoveto: [21], hlineto: [6], rlineto: [5], endchar: [14],
+    and: [12, 3], or: [12, 4], not: [12, 5], abs: [12, 9], add: [12, 10],
+    sub: [12, 11], div: [12, 12], neg: [12, 14], eq: [12, 15],
+    drop: [12, 18], put: [12, 20], get: [12, 21], ifelse: [12, 22],
+    mul: [12, 24], sqrt: [12, 26], dup: [12, 27], exch: [12, 28],
+    index: [12, 29], roll: [12, 30],
+  };
+
+  let encode = (text) =>
+    text.split(' ').flatMap((token) => {
+      if (token in operators) return operators[token];
+      let value = Number(token);
+      if (value >= -107 && value <= 107) return [value + 139];
+      return [28, (value >> 8) & 0xff, value & 0xff];
+    });
+
+  let index = (items) => {
+    // An empty INDEX is only its count
+    if (items.length === 0) return [0, 0];
+
+    let offsets = [1];
+    for (let item of items) offsets.push(offsets.at(-1) + item.length);
+    // offSize 2 is enough for these small fonts
+    return [
+      items.length >> 8,
+      items.length & 0xff,
+      2,
+      ...offsets.flatMap((offset) => [offset >> 8, offset & 0xff]),
+      ...items.flat(),
+    ];
+  };
+
+  let int32 = (value) => [
+    29,
+    (value >> 24) & 0xff,
+    (value >> 16) & 0xff,
+    (value >> 8) & 0xff,
+    value & 0xff,
+  ];
+
+  let glyphs = [[14], ...charstrings.map(encode)];
+  let name = index([[...'Test'].map((c) => c.charCodeAt(0))]);
+  let strings = index([]);
+  let gsubrs = index([]);
+  let charStrings = index(glyphs);
+
+  // The Top DICT has a fixed length, as its offsets use 5-byte integers:
+  // CharStrings (17) and an empty Private DICT (18)
+  let header = [1, 0, 4, 2];
+  let topDictLength = 2 + 1 + 2 * 2 + 17;
+  let charStringsOffset =
+    header.length +
+    name.length +
+    topDictLength +
+    strings.length +
+    gsubrs.length;
+  let privateOffset = charStringsOffset + charStrings.length;
+  let topDict = index([
+    [...int32(charStringsOffset), 17, ...int32(0), ...int32(privateOffset), 18],
+  ]);
+
+  let cff = Uint8Array.from([
+    ...header,
+    ...name,
+    ...topDict,
+    ...strings,
+    ...gsubrs,
+    ...charStrings,
+  ]);
+
+  let maxp = new Uint8Array(6);
+  new DataView(maxp.buffer).setUint32(0, 0x00005000);
+  new DataView(maxp.buffer).setUint16(4, glyphs.length);
+
+  let tables = { 'CFF ': cff, maxp };
+  let tags = Object.keys(tables);
+  let offset = 12 + tags.length * 16;
+  let length = tags.reduce((sum, tag) => sum + tables[tag].length, offset);
+  let font = new Uint8Array(length);
+  let view = new DataView(font.buffer);
+  view.setUint32(0, 0x4f54544f); // 'OTTO'
+  view.setUint16(4, tags.length);
+  tags.forEach((tag, i) => {
+    let entry = 12 + i * 16;
+    for (let j = 0; j < 4; j++) font[entry + j] = tag.charCodeAt(j);
+    view.setUint32(entry + 8, offset);
+    view.setUint32(entry + 12, tables[tag].length);
+    font.set(tables[tag], offset);
+    offset += tables[tag].length;
+  });
+
+  return fontkit.create(font);
+}
+
 describe('issues', function () {
   describe("#282 - ReferenceError: Cannot access 'c3x' before initialization", function () {
     it('should not throw a ReferenceError', function () {
@@ -583,6 +683,48 @@ describe('issues', function () {
 
     it('should stop at components outside the font', function () {
       assert.equal(layout('abcc'), 'a b_c c');
+    });
+  });
+  describe('#450 - CFF arithmetic, stack and storage operators', function () {
+    // Each charstring moves to (100, 200) and draws lines from the values the
+    // operators leave on the stack. The operands are pushed in the order they
+    // are written, so the first value popped is the last operand (Adobe
+    // Technical Note #5177, The Type 2 Charstring Format).
+    // prettier-ignore
+    let cases = [
+      ['80 30 sub hlineto', 'M100 200L150 200Z'],
+      ['90 30 div hlineto', 'M100 200L103 200Z'],
+      ['30 neg hlineto', 'M100 200L70 200Z'],
+      ['-30 abs hlineto', 'M100 200L130 200Z'],
+      ['80 30 add hlineto', 'M100 200L210 200Z'],
+      ['3 10 mul hlineto', 'M100 200L130 200Z'],
+      ['900 sqrt hlineto', 'M100 200L130 200Z'],
+      ['1 1 and 30 mul hlineto', 'M100 200L130 200Z'],
+      ['0 1 or 30 mul hlineto', 'M100 200L130 200Z'],
+      ['0 not 30 mul hlineto', 'M100 200L130 200Z'],
+      ['7 7 eq 30 mul hlineto', 'M100 200L130 200Z'],
+      ['80 30 drop hlineto', 'M100 200L180 200Z'],
+      ['30 dup rlineto', 'M100 200L130 230Z'],
+      ['80 30 exch rlineto', 'M100 200L130 280Z'],
+      ['80 3 put 3 get hlineto', 'M100 200L180 200Z'],
+      ['80 30 0 1 ifelse hlineto', 'M100 200L180 200Z'],
+      ['80 30 1 0 ifelse hlineto', 'M100 200L130 200Z'],
+      ['80 30 0 index rlineto hlineto', 'M100 200L180 230L210 230Z'],
+      ['80 30 1 index rlineto hlineto', 'M100 200L180 230L260 230Z'],
+      ['80 30 -1 index rlineto hlineto', 'M100 200L180 230L210 230Z'],
+      ['80 30 2 1 roll rlineto', 'M100 200L130 280Z'],
+      ['10 80 30 2 1 roll rlineto hlineto', 'M100 200L110 230L190 230Z'],
+      ['80 30 20 3 -1 roll rlineto hlineto', 'M100 200L130 220L210 220Z'],
+    ];
+
+    let font = buildCFFFont(
+      cases.map(([ops]) => `100 200 rmoveto ${ops} endchar`),
+    );
+
+    cases.forEach(([ops, expected], i) => {
+      it(`should draw ${ops}`, function () {
+        assert.equal(font.getGlyph(i + 1).path.toSVG(), expected);
+      });
     });
   });
 });

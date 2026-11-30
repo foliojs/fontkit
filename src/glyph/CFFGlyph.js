@@ -87,6 +87,7 @@ export default class CFFGlyph extends Glyph {
         let op = stream.readUInt8();
         if (op < 32) {
           let index, subr, phase;
+          let a, b, idx;
           let c1x, c1y, c2x, c2y, c3x, c3y;
           let c4x, c4y, c5x, c5y, c6x, c6y;
           let pts;
@@ -361,8 +362,8 @@ export default class CFFGlyph extends Glyph {
               op = stream.readUInt8();
               switch (op) {
                 case 3: // and
-                  let a = stack.pop();
-                  let b = stack.pop();
+                  a = stack.pop();
+                  b = stack.pop();
                   stack.push(a && b ? 1 : 0);
                   break;
 
@@ -389,14 +390,14 @@ export default class CFFGlyph extends Glyph {
                   break;
 
                 case 11: // sub
-                  a = stack.pop();
                   b = stack.pop();
+                  a = stack.pop();
                   stack.push(a - b);
                   break;
 
                 case 12: // div
-                  a = stack.pop();
                   b = stack.pop();
+                  a = stack.pop();
                   stack.push(a / b);
                   break;
 
@@ -416,9 +417,8 @@ export default class CFFGlyph extends Glyph {
                   break;
 
                 case 20: // put
-                  let val = stack.pop();
-                  let idx = stack.pop();
-                  trans[idx] = val;
+                  idx = stack.pop();
+                  trans[idx] = stack.pop();
                   break;
 
                 case 21: // get
@@ -427,10 +427,10 @@ export default class CFFGlyph extends Glyph {
                   break;
 
                 case 22: // ifelse
-                  let s1 = stack.pop();
-                  let s2 = stack.pop();
-                  let v1 = stack.pop();
                   let v2 = stack.pop();
+                  let v1 = stack.pop();
+                  let s2 = stack.pop();
+                  let s1 = stack.pop();
                   stack.push(v1 <= v2 ? s1 : s2);
                   break;
 
@@ -455,8 +455,8 @@ export default class CFFGlyph extends Glyph {
                   break;
 
                 case 28: // exch
-                  a = stack.pop();
                   b = stack.pop();
+                  a = stack.pop();
                   stack.push(b, a);
                   break;
 
@@ -468,33 +468,22 @@ export default class CFFGlyph extends Glyph {
                     idx = stack.length - 1;
                   }
 
-                  stack.push(stack[idx]);
+                  // Counted from the top of the stack: 0 copies the top element
+                  stack.push(stack[stack.length - 1 - idx]);
                   break;
 
                 case 30: // roll
-                  let n = stack.pop();
+                  // num(N-1) ... num0 N J roll: rotate the top N elements
+                  // by J positions towards the top of the stack
                   let j = stack.pop();
-
-                  if (j >= 0) {
-                    while (j > 0) {
-                      var t = stack[n - 1];
-                      for (let i = n - 2; i >= 0; i--) {
-                        stack[i + 1] = stack[i];
-                      }
-
-                      stack[0] = t;
-                      j--;
-                    }
-                  } else {
-                    while (j < 0) {
-                      var t = stack[0];
-                      for (let i = 0; i <= n; i++) {
-                        stack[i] = stack[i + 1];
-                      }
-
-                      stack[n - 1] = t;
-                      j++;
-                    }
+                  let n = Math.min(stack.pop(), stack.length);
+                  if (n > 0) {
+                    let top = stack.splice(stack.length - n, n);
+                    let shift = ((j % n) + n) % n;
+                    stack.push(
+                      ...top.slice(n - shift),
+                      ...top.slice(0, n - shift),
+                    );
                   }
                   break;
 
