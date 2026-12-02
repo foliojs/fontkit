@@ -154,6 +154,32 @@ describe('variations', function () {
       );
     });
 
+    it('uses the glyph index for VVAR advances without a mapping', function () {
+      let [font] = fontkit.openSync(
+        new URL('data/vertical-advances.ttc', import.meta.url),
+      ).fonts;
+      let glyphs = font.getVariation({ wght: 600 }).glyphsForString('ABC');
+      assert.deepEqual(
+        glyphs.map((g) => g.advanceHeight),
+        [1100, 700, 900],
+      );
+      assert.deepEqual(
+        glyphs.map((g) => g.advanceWidth),
+        [500, 500, 500],
+      );
+    });
+
+    it('uses explicit VVAR advance mappings in CFF2 fonts', function () {
+      let [, font] = fontkit.openSync(
+        new URL('data/vertical-advances.ttc', import.meta.url),
+      ).fonts;
+      let glyphs = font.getVariation({ wght: 600 }).glyphsForString('ABC');
+      assert.deepEqual(
+        glyphs.map((g) => g.advanceHeight),
+        [700, 1100, 700],
+      );
+    });
+
     it('should support adjusting GPOS mark anchor points for variations', function () {
       let font = fontkit.openSync(
         new URL('data/Mada/Mada-VF.ttf', import.meta.url),

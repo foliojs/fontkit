@@ -71,9 +71,11 @@ tables.STAT = STAT;
 // OpenType variations tables
 import HVAR from './HVAR';
 import MVAR from './MVAR';
+import VVAR from './VVAR';
 
 tables.HVAR = HVAR;
 tables.MVAR = MVAR;
+tables.VVAR = VVAR;
 
 // Other OpenType Tables
 import DSIG from './DSIG';
