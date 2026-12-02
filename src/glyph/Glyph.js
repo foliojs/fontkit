@@ -152,6 +152,16 @@ export default class Glyph {
    * @type {number}
    */
   get advanceHeight() {
+    if (this._font._variationProcessor && this._font.vmtx && this._font.VVAR) {
+      let { advance } = this._getTableMetrics(this._font.vmtx);
+      return (
+        advance +
+        this._font._variationProcessor.getAdvanceAdjustment(
+          this.id,
+          this._font.VVAR,
+        )
+      );
+    }
     return this._getMetrics().advanceHeight;
   }
 

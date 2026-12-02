@@ -394,14 +394,10 @@ export default class GlyphVariationProcessor {
   getAdvanceAdjustment(gid, table) {
     let outerIndex, innerIndex;
 
-    if (table.advanceWidthMapping) {
-      let idx = gid;
-      if (idx >= table.advanceWidthMapping.mapCount) {
-        idx = table.advanceWidthMapping.mapCount - 1;
-      }
-
-      let entryFormat = table.advanceWidthMapping.entryFormat;
-      ({ outerIndex, innerIndex } = table.advanceWidthMapping.mapData[idx]);
+    let mapping = table.advanceWidthMapping || table.advanceHeightMapping;
+    if (mapping) {
+      let idx = Math.min(gid, mapping.mapCount - 1);
+      ({ outerIndex, innerIndex } = mapping.mapData[idx]);
     } else {
       outerIndex = 0;
       innerIndex = gid;
