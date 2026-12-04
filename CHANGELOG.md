@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Skip default ignorables such as soft hyphens when matching lookups, like HarfBuzz, so kerning and ligatures apply across them, except for joiners and hidden ones in GSUB
 - Apply VVAR adjustments to vertical glyph advances in variable fonts (#424)
 - Fix CFF arithmetic, stack and storage operators: they no longer throw a ReferenceError, and sub, div, exch, put, ifelse, index and roll take their operands in the order of the Type 2 charstring format (#450)
 - Round the GPOS kerning and anchor deltas of variations to whole units like HarfBuzz
