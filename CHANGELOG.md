@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Include quadratic curve extrema that could be missed when computing TrueType glyph bounding boxes
 - Apply VVAR adjustments to vertical glyph advances in variable fonts (#424)
 - Fix CFF arithmetic, stack and storage operators: they no longer throw a ReferenceError, and sub, div, exch, put, ifelse, index and roll take their operands in the order of the Type 2 charstring format (#450)
 - Round the GPOS kerning and anchor deltas of variations to whole units like HarfBuzz

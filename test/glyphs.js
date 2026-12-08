@@ -115,6 +115,19 @@ describe('glyphs', function () {
       assert.equal(glyph.bbox.maxY, 1462);
     });
 
+    it('should include interior quadratic extrema in the glyph bbox', function () {
+      let amiri = fontkit.openSync(
+        new URL('data/amiri/amiri-regular.ttf', import.meta.url),
+      );
+      let glyph = amiri.glyphForCodePoint(0xfc86);
+      // The x coordinates 221, -2, 325 have their minimum at t = 223 / 550.
+      assert.ok(Math.abs(glyph.bbox.minX - (221 - (223 * 223) / 550)) < 1e-9);
+
+      let digit = mada.glyphForCodePoint(0x665);
+      // The y coordinates 24, -13, -12 have their minimum at t = 37 / 38.
+      assert.ok(Math.abs(digit.bbox.minY - (24 - (37 * 37) / 38)) < 1e-9);
+    });
+
     it('should get correct bbox for runs containing blanks', function () {
       let r = font.layout('abc ef');
       assert.equal(r.bbox.minX, 94);

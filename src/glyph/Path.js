@@ -107,18 +107,20 @@ export default class Path {
           cy = y;
           break;
 
-        case 'quadraticCurveTo':
+        case 'quadraticCurveTo': {
+          let [qx, qy, x, y] = c.args;
+          bbox.addPoint(x, y);
+          bbox.addPoint(
+            quadraticExtremum(cx, qx, x),
+            quadraticExtremum(cy, qy, y),
+          );
+          cx = x;
+          cy = y;
+          break;
+        }
+
         case 'bezierCurveTo':
-          if (c.command === 'quadraticCurveTo') {
-            // http://fontforge.org/bezier.html
-            var [qp1x, qp1y, p3x, p3y] = c.args;
-            var cp1x = cx + (2 / 3) * (qp1x - cx); // CP1 = QP0 + 2/3 * (QP1-QP0)
-            var cp1y = cy + (2 / 3) * (qp1y - cy);
-            var cp2x = p3x + (2 / 3) * (qp1x - p3x); // CP2 = QP2 + 2/3 * (QP1-QP2)
-            var cp2y = p3y + (2 / 3) * (qp1y - p3y);
-          } else {
-            var [cp1x, cp1y, cp2x, cp2y, p3x, p3y] = c.args;
-          }
+          var [cp1x, cp1y, cp2x, cp2y, p3x, p3y] = c.args;
 
           // http://blog.hackers-cafe.net/2009/06/how-to-calculate-bezier-curves-bounding.html
           bbox.addPoint(p3x, p3y);
@@ -245,6 +247,13 @@ export default class Path {
   scale(scaleX, scaleY = scaleX) {
     return this.transform(scaleX, 0, 0, scaleY, 0, 0);
   }
+}
+
+// Solve the linear derivative directly. Converting to a cubic can introduce
+// a tiny leading coefficient that causes the quadratic formula to lose the root.
+function quadraticExtremum(start, control, end) {
+  let t = (start - control) / (start - 2 * control + end);
+  return 0 < t && t < 1 ? start + t * (control - start) : end;
 }
 
 for (let command of [
