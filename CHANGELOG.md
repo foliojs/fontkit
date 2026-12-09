@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix CID-keyed CFF and CFF2 fonts whose Top DICT lists FDSelect before CharStrings, which failed to load their glyphs
 - Include quadratic curve extrema that could be missed when computing TrueType glyph bounding boxes
 - Apply VVAR adjustments to vertical glyph advances in variable fonts (#424)
 - Fix CFF arithmetic, stack and storage operators: they no longer throw a ReferenceError, and sub, div, exch, put, ifelse, index and roll take their operands in the order of the Type 2 charstring format (#450)

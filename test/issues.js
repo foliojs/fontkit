@@ -727,4 +727,73 @@ describe('issues', function () {
       });
     });
   });
+
+  describe('CFF FDSelect before CharStrings in the Top DICT', function () {
+    // FDSelect format 0 has one FD index per glyph, counted from the
+    // CharStrings INDEX, but only ROS has to come first in the Top DICT
+    // (Adobe Technical Note #5176, sections 18 and 19). This subset of
+    // Noto Sans CJK JP, made by pyftsubset, lists FDSelect before CharStrings.
+    let font = fontkit.openSync(
+      new URL(
+        'data/NotoSansCJK/NotoSansCJKjp-Regular-subset.otf',
+        import.meta.url,
+      ),
+    );
+
+    it('should read the FD index of each glyph', function () {
+      let cff = font['CFF '];
+      assert.deepEqual(
+        [0, 1, 2, 3].map((gid) => cff.fdForGlyph(gid)),
+        [1, 0, 2, 2],
+      );
+    });
+
+    it('should draw the glyphs', function () {
+      let glyph = font.getGlyph(1);
+      assert.equal(
+        glyph.path.toSVG(),
+        'M273 -56L341 2C279 75 189 166 117 224L52 167C123 109 209 23 273 -56Z',
+      );
+      assert.deepEqual(
+        [glyph.bbox.minX, glyph.bbox.minY, glyph.bbox.maxX, glyph.bbox.maxY],
+        [52, -56, 341, 224],
+      );
+    });
+
+    it('should subset the font', function () {
+      let glyph = font.glyphForCodePoint(0x4fae);
+      let subset = font.createSubset();
+      subset.includeGlyph(glyph);
+
+      let stream = new r.DecodeStream(subset.encode());
+      let CFFFont = font['CFF '].constructor;
+      let CFFGlyph = glyph.constructor;
+      let cff = new CFFFont(stream);
+      let subsetGlyph = new CFFGlyph(1, [], { stream, 'CFF ': cff });
+      assert.equal(subsetGlyph.path.toSVG(), glyph.path.toSVG());
+      assert.deepEqual(cff.topDict.FDSelect.fds, [0, 1]);
+    });
+
+    it('should read the FD index of each glyph in CFF2', function () {
+      // prettier-ignore
+      let cff2 = Uint8Array.from([
+        2, 0, 5, 0, 20, // header with a 20-byte Top DICT
+        29, 0, 0, 0, 29, 12, 37, // FDSelect at offset 29
+        29, 0, 0, 0, 33, 17, // CharStrings at offset 33
+        29, 0, 0, 0, 42, 12, 36, // FDArray at offset 42
+        0, 0, 0, 0, // empty Global Subr INDEX
+        0, 1, 0, 2, // FDSelect format 0 with 3 glyphs
+        0, 0, 0, 3, 1, 1, 1, 1, 1, // CharStrings INDEX with 3 empty glyphs
+        0, 0, 0, 3, 1, 1, 4, 7, 10, // Font DICT INDEX with 3 Font DICTs
+        139, 139, 18, 139, 139, 18, 139, 139, 18, // each with an empty Private
+      ]);
+
+      let CFFFont = buildCFFFont([])['CFF '].constructor;
+      let cff = new CFFFont(new r.DecodeStream(cff2));
+      assert.deepEqual(
+        [0, 1, 2].map((gid) => cff.fdForGlyph(gid)),
+        [1, 0, 2],
+      );
+    });
+  });
 });
