@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Mirror brackets and other characters with a Bidi_Mirroring_Glyph in right-to-left text like HarfBuzz, and apply `rtlm` only to the glyphs that were not mirrored
 - Fix CID-keyed CFF and CFF2 fonts whose Top DICT lists FDSelect before CharStrings, which failed to load their glyphs
 - Include quadratic curve extrema that could be missed when computing TrueType glyph bounding boxes
 - Apply VVAR adjustments to vertical glyph advances in variable fonts (#424)

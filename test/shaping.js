@@ -3531,6 +3531,196 @@ describe('shaping', function () {
     });
   });
 
+  describe('mirroring in right-to-left text', function () {
+    // The expected glyphs are HarfBuzz's.
+    let openFont = (font) =>
+      fontCache[font] ||
+      (fontCache[font] = fontkit.openSync(
+        new URL('data/' + font, import.meta.url),
+      ));
+    let ids = (font, text, direction) =>
+      openFont(font)
+        .layout(text, [], undefined, undefined, direction)
+        .glyphs.map((g) => g.id);
+
+    test(
+      'mirrors parentheses in Arabic text',
+      'amiri/amiri-regular.ttf',
+      '(سلام)',
+      '11+940|418+926|3575+915|3570+502|2398+1164|12+940',
+    );
+
+    test(
+      'mirrors guillemets in Arabic text',
+      'Mada/Mada-VF.ttf',
+      '«سلام»',
+      '283+446|56+674|3+220|55+169|20+699|284+446',
+    );
+
+    it('mirrors characters followed by a variation selector', function () {
+      // fontkit draws the selector with its base, where HarfBuzz gives it a
+      // glyph of its own:
+      assert.deepEqual(
+        ids('amiri/amiri-regular.ttf', '(س)\ufe01'),
+        [11, 400, 12],
+      );
+    });
+
+    test(
+      'mirrors characters with the glyph for a variation sequence',
+      'mirrored-variation.ttf',
+      'س\u2268\ufe00س',
+      '1+600|4+900|1+600',
+    );
+
+    it('does not mirror glyphs of several characters', function () {
+      // A ligature-like glyph whose second character is not a selector:
+      let font = openFont('amiri/amiri-regular.ttf');
+      let glyphs = [
+        font.getGlyph(font.glyphForCodePoint(0x3c).id, [0x3c, 0x3d]),
+        font.glyphForCodePoint(0x633),
+      ];
+      assert.deepEqual(
+        font
+          .layout(glyphs, [], undefined, undefined, 'rtl')
+          .glyphs.map((g) => g.id),
+        [400, 31],
+      );
+    });
+
+    // Like HarfBuzz, the bracket is mirrored before its marks are reordered:
+    test(
+      'mirrors characters whose marks are reordered',
+      'amiri/amiri-regular.ttf',
+      'س(\u0301\u0316س',
+      '400+2032|334+0|0+748|12+940|400+2032',
+    );
+
+    it('keeps the code points and rtlm of reordered clusters', function () {
+      let run = openFont('amiri/amiri-regular.ttf').layout('س(\u0301\u0316س');
+      assert.deepEqual(
+        run.glyphs.map((g, i) => [
+          g.codePoints,
+          !!run.glyphInfos[i].features.rtlm,
+        ]),
+        [
+          [[0x633], true],
+          [[0x301], true],
+          [[0x316], true],
+          [[0x28], false],
+          [[0x633], true],
+        ],
+      );
+    });
+
+    it('keeps the code points of mirrored characters that are composed', function () {
+      // Like HarfBuzz, < is mirrored to > before it composes with U+0338
+      // into the glyph of U+226F:
+      let run = openFont('NotoSansCJK/NotoSansCJKkr-Regular.otf').layout(
+        '<\u0338',
+        [],
+        undefined,
+        undefined,
+        'rtl',
+      );
+      assert.deepEqual(
+        run.glyphs.map((g) => [g.id, g.codePoints]),
+        [[860, [0x226e]]],
+      );
+    });
+
+    it('keeps the code points of mirrored characters that are not composed', function () {
+      // The font has no glyph for U+3009, which U+232A decomposes to:
+      let run = openFont('mirrored-variation.ttf').layout(
+        '\u2329\u0301\u0316',
+        [],
+        undefined,
+        undefined,
+        'rtl',
+      );
+      let bracket = run.glyphs.find((g) => g.id !== 0);
+      assert.deepEqual(
+        [bracket.name, bracket.codePoints],
+        ['uni232A', [0x2329]],
+      );
+    });
+
+    it('mirrors text set right-to-left by the direction option', function () {
+      assert.deepEqual(
+        ids('Mada/Mada-VF.ttf', '(ab)', 'rtl'),
+        [292, 163, 162, 293],
+      );
+    });
+
+    it('does not mirror left-to-right text', function () {
+      assert.deepEqual(
+        ids('amiri/amiri-regular.ttf', '(١٢)', 'ltr'),
+        [11, 446, 447, 12],
+      );
+    });
+
+    // Mada has no glyph for U+29F5, the mirror of U+2215:
+    test(
+      'keeps characters whose mirror the font has no glyph for',
+      'Mada/Mada-VF.ttf',
+      'س∕س',
+      '18+942|328+89|18+942',
+    );
+
+    it('mirrors in AAT fonts', function () {
+      assert.deepEqual(
+        ids('Play/Play-Regular.ttf', '(ab)', 'rtl'),
+        [11, 69, 68, 12],
+      );
+    });
+
+    it('mirrors in fonts without layout tables', function () {
+      assert.deepEqual(
+        ids('fonttest/TestCMAPMacTurkish.ttf', '(ab)', 'rtl'),
+        [9, 67, 66, 10],
+      );
+    });
+
+    it('keeps the original code points of mirrored glyphs', function () {
+      // The right parenthesis is drawn with the left one's glyph, and the
+      // other way around:
+      let { glyphs } = openFont('amiri/amiri-regular.ttf').layout('(سلام)');
+      assert.deepEqual(
+        [glyphs[0], glyphs[5]].map((g) => [g.id, g.codePoints]),
+        [
+          [11, [0x29]],
+          [12, [0x28]],
+        ],
+      );
+    });
+
+    // The font's rtlm also swaps the angle brackets:
+    test(
+      'does not mirror characters twice',
+      'mirrored-variation.ttf',
+      'س\u2329س',
+      '1+600|6+450|1+600',
+    );
+
+    it('applies rtlm only to glyphs that were not mirrored', function () {
+      // Like HarfBuzz, so that a font whose rtlm also swaps the brackets does
+      // not mirror them twice:
+      let { glyphInfos } = openFont('amiri/amiri-regular.ttf').layout('(سلام)');
+      assert.deepEqual(
+        glyphInfos.map((info) => !!info.features.rtlm),
+        [false, true, true, true, true, false],
+      );
+    });
+
+    it('still applies rtlm to characters without a mirror', function () {
+      let font = openFont('amiri/amiri-regular.ttf');
+      assert.deepEqual(
+        font.layout('√س').glyphs.map((g) => g.name),
+        ['uni0633', 'radical.rtlm'],
+      );
+    });
+  });
+
   describe('alternate substitution (GSUB Type 3) honours user-supplied alternateNumber', function () {
     // FiraSans's aalt lookup carries multiple alternates per coverage entry.
     // For 'A' (glyph 3) the alternate set is [1078 'ordfeminine', 764 'a.sc'].
