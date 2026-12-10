@@ -24,6 +24,24 @@ describe('glyph positioning', function () {
       );
     });
 
+    it('should apply variation kerning for glyph pairs and class pairs', function () {
+      let variableFont = fontkit.openSync(
+        new URL('data/Mada/Mada-VF.ttf', import.meta.url),
+      );
+      // Mada uses a PairSet for A* and a class pair for AV. Advances from hb-shape.
+      for (let [wght, advances] of [
+        [100, [426, 395, 515, 491]],
+        [520, [462, 431, 538, 529]],
+        [1000, [504, 472, 564, 572]],
+      ]) {
+        let run = variableFont.getVariation({ wght }).layout('A*AV');
+        assert.deepEqual(
+          run.positions.map((p) => p.xAdvance),
+          advances,
+        );
+      }
+    });
+
     it('should ignore duplicate features', function () {
       let { positions } = font.layout('Twitter', ['kern', 'kern']);
       return assert.deepEqual(

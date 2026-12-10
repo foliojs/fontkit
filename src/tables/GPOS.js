@@ -46,8 +46,9 @@ let types = {
 };
 
 class ValueRecord {
-  constructor(key = 'valueFormat') {
+  constructor(key = 'valueFormat', inPairSet = false) {
     this.key = key;
+    this.inPairSet = inPairSet;
   }
 
   buildStruct(parent) {
@@ -59,7 +60,9 @@ class ValueRecord {
     if (!struct[this.key]) return;
 
     let fields = {};
-    fields.rel = () => struct._startOffset;
+    // PairPos format 1 offsets start at the PairSet containing this record.
+    let offsetBase = this.inPairSet ? parent.parent : struct;
+    fields.rel = () => offsetBase._startOffset;
 
     let format = struct[this.key];
     for (let key in format) {
@@ -84,8 +87,8 @@ class ValueRecord {
 
 let PairValueRecord = new r.Struct({
   secondGlyph: r.uint16,
-  value1: new ValueRecord('valueFormat1'),
-  value2: new ValueRecord('valueFormat2'),
+  value1: new ValueRecord('valueFormat1', true),
+  value2: new ValueRecord('valueFormat2', true),
 });
 
 let PairSet = new r.Array(PairValueRecord, r.uint16);
