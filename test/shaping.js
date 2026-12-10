@@ -1420,6 +1420,42 @@ describe('shaping', function () {
         'க்ஷ',
         '76+3795',
       );
+      test(
+        'should not insert a dotted circle before a superscript digit after a virama',
+        'NotoSans/NotoSansTamil-Regular.ttf',
+        'க்²',
+        '77+1519|209+640',
+      );
+      test(
+        'should shape superscript digits in a Grantha transliteration',
+        'NotoSans/NotoSansTamil-Regular.ttf',
+        'ப்³ரஹ்ம',
+        '87+1593|210+674|31+1311|99+3324|29+1762',
+      );
+      test(
+        'should not insert a dotted circle before a superscript digit after a space',
+        'NotoSans/NotoSansTamil-Regular.ttf',
+        'க ²',
+        '18+1689|3+532|209+640',
+      );
+      test(
+        'should insert a dotted circle before two superscript digits after a space',
+        'NotoSans/NotoSansTamil-Regular.ttf',
+        'க ²²',
+        '18+1689|3+532|205+1150|209+640|209+640',
+      );
+      test(
+        'should not insert a dotted circle before a third superscript digit',
+        'NotoSans/NotoSansTamil-Regular.ttf',
+        'க²²²',
+        '18+1519|209+640|209+640|209+640',
+      );
+      test(
+        'should keep a sign after a superscript digit in place',
+        'NotoSans/NotoSansTamil-Regular.ttf',
+        'க²ஂ',
+        '18+1519|209+640|4+721',
+      );
     });
 
     describe('shapes Devanagari text', function () {
@@ -1756,6 +1792,12 @@ describe('shaping', function () {
           'NotoSans/NotoSansDevanagari-Regular.ttf',
           '१॑',
           '107+1128|85@-298,0+0',
+        );
+        test(
+          'should not insert a dotted circle before a superscript digit after a bindu',
+          'NotoSans/NotoSansDevanagari-Regular.ttf',
+          'हैं²',
+          '61+1088|441+0|0+1229',
         );
       });
 
@@ -2145,6 +2187,18 @@ describe('shaping', function () {
         'NotoSans/NotoSansBengali-Regular.ttf',
         'ক্‍ষ',
         '130+1397|3+0|48+1296',
+      );
+      test(
+        'should not insert a dotted circle before a sandhi mark after a virama',
+        'NotoSans/NotoSansBengali-Regular.ttf',
+        'ক্৾',
+        '19+1653|64@-453,0+0|0+1229',
+      );
+      test(
+        'should keep a sandhi mark after a vowel sign',
+        'NotoSans/NotoSansBengali-Regular.ttf',
+        'কা৾',
+        '19+1653|53+545|0+1229',
       );
     });
 
@@ -2881,6 +2935,18 @@ describe('shaping', function () {
         'NotoSans/NotoSansKhmer-Regular.ttf',
         'ព៑ា',
         '66+1300|123+0|96+588',
+      );
+      test(
+        'should keep a syllable modifier before a vowel sign',
+        'NotoSans/NotoSansKhmer-Regular.ttf',
+        'ក់ា',
+        '44+1300|117+0|96+588',
+      );
+      test(
+        'should keep another syllable modifier before a vowel sign',
+        'NotoSans/NotoSansKhmer-Regular.ttf',
+        'ក៏ា',
+        '44+1300|121+0|96+588',
       );
 
       test(

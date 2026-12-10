@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Mirror brackets and other characters with a Bidi_Mirroring_Glyph in right-to-left text like HarfBuzz, and apply `rtlm` only to the glyphs that were not mirrored
+- Classify Indic syllable modifiers like HarfBuzz, so Tamil superscript digits (as in ப்³ரஹ்ம) and the Bengali sandhi mark no longer get a dotted circle after a virama, and a footnote digit after a bindu (as in हैं²) no longer gets one either
 - Fix CID-keyed CFF and CFF2 fonts whose Top DICT lists FDSelect before CharStrings, which failed to load their glyphs
 - Include quadratic curve extrema that could be missed when computing TrueType glyph bounding boxes
 - Apply VVAR adjustments to vertical glyph advances in variable fonts (#424)
