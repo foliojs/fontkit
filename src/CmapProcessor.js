@@ -4,22 +4,31 @@ import { cache } from './cache';
 import { range } from './utils';
 
 export default class CmapProcessor {
-  constructor(cmapTable) {
-    // Attempt to find a Unicode cmap first
+  constructor(cmapTable, fontPage = 0) {
     this.encoding = null;
-    this.cmap = this.findSubtable(cmapTable, [
-      // 32-bit subtables
-      [3, 10],
-      [0, 6],
-      [0, 4],
 
-      // 16-bit subtables
-      [3, 1],
-      [0, 3],
-      [0, 2],
-      [0, 1],
-      [0, 0],
-    ]);
+    // Prefer a Windows symbol cmap like HarfBuzz. Symbol fonts map their
+    // characters to U+F000-U+F0FF, which are also reachable from
+    // U+0000-U+00FF unless the font has a Windows 3.1 font page.
+    this.cmap = this.findSubtable(cmapTable, [[3, 0]]);
+    this.symbolPUA = this.cmap !== null && fontPage === 0;
+
+    // Then attempt to find a Unicode cmap
+    if (!this.cmap) {
+      this.cmap = this.findSubtable(cmapTable, [
+        // 32-bit subtables
+        [3, 10],
+        [0, 6],
+        [0, 4],
+
+        // 16-bit subtables
+        [3, 1],
+        [0, 3],
+        [0, 2],
+        [0, 1],
+        [0, 0],
+      ]);
+    }
 
     // If not unicode cmap was found, take the first table with a supported encoding.
     if (!this.cmap) {
@@ -80,7 +89,12 @@ export default class CmapProcessor {
       }
     }
 
-    return this._lookupCode(codepoint);
+    let gid = this._lookupCode(codepoint);
+    if (gid === 0 && this.symbolPUA && codepoint <= 0xff) {
+      gid = this._lookupCode(0xf000 + codepoint);
+    }
+
+    return gid;
   }
 
   // Maps a code in the selected cmap subtable to a glyph id, or 0 if unmapped

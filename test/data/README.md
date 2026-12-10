@@ -2,4 +2,8 @@ The fonts in this directory are free and open source fonts used for testing purp
 The goal is to test as much of fontkit's functionality as possible. The licenses for these
 fonts are included in the subfolders for each family, along with the font files themselves.
 
+`symbol-cmap.ttf` is a synthetic fixture made with fontTools' FontBuilder from rectangular glyphs. Its only cmap subtables are a Windows symbol (3,0) format 4 subtable, which maps U+0041, U+F020, U+F041, U+F061, U+F0FF and U+F100 to glyphs of their own, and a format 14 subtable, which maps the variation sequence U+F061 U+FE00 to the distinct glyph `a.symbol.vs`.
+
+`symbol-unicode-cmap.ttf` is a synthetic fixture made the same way. Its Windows symbol (3,0) subtable maps U+F020 and U+F061, and its Windows Unicode (3,1) subtable maps U+0020, U+0061 and U+0062, with U+0061 going to a different glyph than U+F061.
+
 `vertical-advances.ttc` is a synthetic fixture made with fontTools from rectangular glyphs. Its two faces have a weight axis from 400 to 800. The TrueType face uses glyph indices for VVAR advances. The CFF2 face maps A and C to the same delta and B to the opposite delta.

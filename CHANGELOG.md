@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Use the Windows symbol cmap of fonts such as Wingdings like HarfBuzz: prefer it to other cmaps, and map U+0000-U+00FF to U+F000-U+F0FF when the font has no glyph for them, so fonts with only a symbol cmap no longer throw "Could not find a supported cmap table" ([foliojs/pdfkit#1137](https://github.com/foliojs/pdfkit/issues/1137))
 - Classify Indic syllable modifiers like HarfBuzz, so Tamil superscript digits (as in ப்³ரஹ்ம) and the Bengali sandhi mark no longer get a dotted circle after a virama, and a footnote digit after a bindu (as in हैं²) no longer gets one either
 - Fix CID-keyed CFF and CFF2 fonts whose Top DICT lists FDSelect before CharStrings, which failed to load their glyphs
 - Include quadratic curve extrema that could be missed when computing TrueType glyph bounding boxes
