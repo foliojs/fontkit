@@ -42,7 +42,7 @@ const CATEGORY_MAP = {
   Number_Joiner: 'Placeholder',
   Pure_Killer: 'M',
   Register_Shifter: 'RS',
-  Syllable_Modifier: 'M',
+  Syllable_Modifier: 'SM',
   Tone_Letter: 'X',
   Tone_Mark: 'N',
   Virama: 'H',
@@ -82,6 +82,14 @@ const OVERRIDES = {
   0x1cf0: 'Symbol',
   0x1cf1: 'Symbol',
   0x17c6: 'N',
+  // Khmer syllable modifiers stay matras: HarfBuzz's Khmer shaper gives them
+  // its own Xgroup and Ygroup categories rather than SM
+  0x17cb: 'M',
+  0x17ce: 'M',
+  0x17cf: 'M',
+  0x17d0: 'M',
+  0x17d3: 'M',
+  0x17dd: 'M',
   0x2010: 'Placeholder',
   0x2011: 'Placeholder',
   0x25cc: 'Dotted_Circle',
@@ -219,6 +227,7 @@ function getPosition(codepoint, category) {
     position = matraPosition(codepoint, position);
   } else if (
     category === 'SM' ||
+    category === 'SMPst' ||
     category === 'VD' ||
     category === 'A' ||
     category === 'Symbol'
@@ -243,10 +252,12 @@ let trie = new UnicodeTrieBuilder();
 for (let i = 0; i < codepoints.length; i++) {
   let codepoint = codepoints[i];
   if (codepoint) {
-    let category =
-      OVERRIDES[codepoint.code] ||
-      CATEGORY_MAP[codepoint.indicSyllabicCategory] ||
-      'X';
+    let category = CATEGORY_MAP[codepoint.indicSyllabicCategory] || 'X';
+    if (category === 'SM' && !codepoint.indicPositionalCategory) {
+      category = 'SMPst';
+    }
+
+    category = OVERRIDES[codepoint.code] || category;
     let position = getPosition(codepoint, category);
 
     trie.set(codepoint.code, (symbols[category] << 8) | position);

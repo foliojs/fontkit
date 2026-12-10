@@ -20,6 +20,7 @@ export const CATEGORIES = {
   Ra: 1 << 16,
   CM: 1 << 17, // Consonant-Medial.
   Symbol: 1 << 18, // Avagraha, etc that take marks (SM,A,VD).
+  SMPst: 1 << 19, // Syllable modifier without a position, e.g. superscript digits.
 };
 
 // Visual positions in a syllable from left to right.
