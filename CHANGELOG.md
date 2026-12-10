@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Apply variable-font kerning at the selected weight for pairs stored in GPOS PairSets (#458)
 - Fix CID-keyed CFF and CFF2 fonts whose Top DICT lists FDSelect before CharStrings, which failed to load their glyphs
 - Include quadratic curve extrema that could be missed when computing TrueType glyph bounding boxes
 - Apply VVAR adjustments to vertical glyph advances in variable fonts (#424)
