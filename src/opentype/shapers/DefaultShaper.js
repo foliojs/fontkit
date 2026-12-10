@@ -8,7 +8,13 @@ const HORIZONTAL_FEATURES = ['calt', 'clig', 'liga', 'rclt', 'curs', 'kern'];
 const VERTICAL_FEATURES = ['vert'];
 const DIRECTIONAL_FEATURES = {
   ltr: ['ltra', 'ltrm'],
-  rtl: ['rtla', 'rtlm'],
+  rtl: ['rtla'],
+};
+// Like HarfBuzz, rtlm only applies to glyphs that were not mirrored, so the
+// layout engine assigns it to them:
+const LOCAL_DIRECTIONAL_FEATURES = {
+  ltr: [],
+  rtl: ['rtlm'],
 };
 
 export class DefaultShaper {
@@ -30,7 +36,10 @@ export class DefaultShaper {
   static planPreprocessing(plan) {
     plan.add({
       global: [...VARIATION_FEATURES, ...DIRECTIONAL_FEATURES[plan.direction]],
-      local: FRACTIONAL_FEATURES,
+      local: [
+        ...LOCAL_DIRECTIONAL_FEATURES[plan.direction],
+        ...FRACTIONAL_FEATURES,
+      ],
     });
   }
 
@@ -102,23 +111,46 @@ function composeGlyphs(shaper, font, glyphs) {
       end++;
     }
     let input = [];
-    for (let j = i; j < end; j++) input.push(glyphs[j].codePoints[0]);
+    for (let j = i; j < end; j++) {
+      input.push(glyphs[j].mirror || glyphs[j].codePoints[0]);
+    }
     let composed = composeCodePoints(shaper, font, input);
     if (
       composed.length !== input.length ||
       composed.some((cp, index) => cp !== input[index])
     ) {
-      // The base's features are global at this stage, so the rebuilt cluster
-      // (precomposed base + any leftover marks) inherits them uniformly.
-      let features = glyphs[i].features;
-      let replacement = composed.map(
-        (cp) =>
-          new GlyphInfo(font, font.glyphForCodePoint(cp).id, [cp], features),
-      );
+      // At this stage the glyphs only differ in rtlm, which a mirrored base
+      // does not have, so the rebuilt base (precomposed or not) inherits the
+      // features of the base and any leftover marks those of the marks. A
+      // mirrored base keeps the code points of the text.
+      let replacement = composed.map((cp, index) => {
+        let { features } = index === 0 ? glyphs[i] : glyphs[end - 1];
+        let codePoints = [cp];
+        if (index === 0 && glyphs[i].mirror) {
+          codePoints =
+            cp === input[0]
+              ? [...glyphs[i].codePoints]
+              : originalCodePoints(glyphs, i, end, composed);
+        }
+        let { id } = font.glyphForCodePoint(cp);
+        return new GlyphInfo(font, id, codePoints, features);
+      });
       glyphs.splice(i, end - i, ...replacement);
     }
     i += composed.length;
   }
+}
+
+// The code points of the text for a mirrored base that composition rebuilt:
+// its own, composed with the marks that its mirror absorbed.
+function originalCodePoints(glyphs, start, end, composed) {
+  let marks = glyphs.slice(start + 1, end).map((glyph) => glyph.codePoints[0]);
+  for (let leftover of composed.slice(1)) {
+    let index = marks.indexOf(leftover);
+    if (index !== -1) marks.splice(index, 1);
+  }
+  let text = String.fromCodePoint(glyphs[start].codePoints[0], ...marks);
+  return Array.from(text.normalize('NFC'), (c) => c.codePointAt(0));
 }
 
 function composeCodePoints(shaper, font, codePoints) {
