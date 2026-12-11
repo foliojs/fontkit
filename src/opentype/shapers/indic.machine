@@ -3,13 +3,14 @@ n = (ZWNJ? RS)? (N N?)?;  # is_consonant_modifier
 z = ZWJ | ZWNJ;           # is_joiner
 h = H | Coeng;            # is_halant_or_coeng
 reph = Ra H | Repha;      # possible reph
+sm = SM | SMPst;
 
 cn = c ZWJ? n?;
 forced_rakar = ZWJ H ZWJ Ra;
 symbol = Symbol N?;
 matra_group = z{0,3} M N? (H | forced_rakar)?;
-# syllable_tail = (z? SM SM? ZWNJ?)? A{0,3} VD{0,2};
-syllable_tail = (z? SM SM? ZWNJ?)? A{0,3};
+# syllable_tail = (z? sm sm? ZWNJ?)? A{0,3} VD{0,2};
+syllable_tail = (z? sm sm? ZWNJ?)? A{0,3};
 place_holder = Placeholder | Dotted_Circle;
 halant_group = z? h (ZWJ N?)?;
 final_halant_group = halant_group | h ZWNJ;
@@ -27,5 +28,6 @@ main =
   | vowel_syllable:vowel_syllable
   | standalone_cluster:standalone_cluster
   | symbol_cluster:symbol_cluster
+  | non_indic_cluster:SMPst
   | broken_cluster:broken_cluster
 ;

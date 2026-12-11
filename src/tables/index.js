@@ -59,19 +59,23 @@ import GDEF from './GDEF';
 import GPOS from './GPOS';
 import GSUB from './GSUB';
 import JSTF from './JSTF';
+import STAT from './STAT';
 
 tables.BASE = BASE;
 tables.GDEF = GDEF;
 tables.GPOS = GPOS;
 tables.GSUB = GSUB;
 tables.JSTF = JSTF;
+tables.STAT = STAT;
 
 // OpenType variations tables
 import HVAR from './HVAR';
 import MVAR from './MVAR';
+import VVAR from './VVAR';
 
 tables.HVAR = HVAR;
 tables.MVAR = MVAR;
+tables.VVAR = VVAR;
 
 // Other OpenType Tables
 import DSIG from './DSIG';

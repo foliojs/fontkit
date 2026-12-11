@@ -119,6 +119,19 @@ describe('variations', function () {
       );
     });
 
+    it('should support point numbers stored as words', function () {
+      // The 1164 points of Zycon's 🏵  need words for the point numbers. These
+      // are HarfBuzz's extents of it at T1=1:
+      let font = fontkit.openSync(
+        new URL('data/Zycon/Zycon.ttf', import.meta.url),
+      );
+      let { cbox } = font.getVariation({ T1: 1 }).glyphsForString('🏵')[0];
+      assert.deepEqual(
+        [cbox.minX, cbox.maxY, cbox.maxX - cbox.minX, cbox.minY - cbox.maxY],
+        [-22, 2054, 2061, -2078],
+      );
+    });
+
     it('should use the HVAR table when available for variation metrics', function () {
       let font = fontkit.openSync(
         new URL('data/fonttest/TestGVARFour.ttf', import.meta.url),
@@ -141,14 +154,52 @@ describe('variations', function () {
       );
     });
 
+    it('uses the glyph index for VVAR advances without a mapping', function () {
+      let [font] = fontkit.openSync(
+        new URL('data/vertical-advances.ttc', import.meta.url),
+      ).fonts;
+      let glyphs = font.getVariation({ wght: 600 }).glyphsForString('ABC');
+      assert.deepEqual(
+        glyphs.map((g) => g.advanceHeight),
+        [1100, 700, 900],
+      );
+      assert.deepEqual(
+        glyphs.map((g) => g.advanceWidth),
+        [500, 500, 500],
+      );
+    });
+
+    it('uses explicit VVAR advance mappings in CFF2 fonts', function () {
+      let [, font] = fontkit.openSync(
+        new URL('data/vertical-advances.ttc', import.meta.url),
+      ).fonts;
+      let glyphs = font.getVariation({ wght: 600 }).glyphsForString('ABC');
+      assert.deepEqual(
+        glyphs.map((g) => g.advanceHeight),
+        [700, 1100, 700],
+      );
+    });
+
     it('should support adjusting GPOS mark anchor points for variations', function () {
       let font = fontkit.openSync(
         new URL('data/Mada/Mada-VF.ttf', import.meta.url),
         { wght: 900 },
       );
-      let run = font.layout('ف');
-      assert.equal(Math.floor(run.positions[0].xOffset), 639);
-      assert.equal(Math.floor(run.positions[0].yOffset), 542);
+      // HarfBuzz rounds the varied anchor to whole units:
+      let { xOffset, yOffset } = font.layout('ف').positions[0];
+      assert.deepEqual([xOffset, yOffset], [640, 542]);
+    });
+
+    it('should round the GPOS kerning of variations like HarfBuzz', function () {
+      let font = fontkit.openSync(
+        new URL('data/PhantomTest/PhantomTest-VF.ttf', import.meta.url),
+        { wght: 500 },
+      );
+      let { positions } = font.layout('ÇÇ');
+      assert.deepEqual(
+        positions.map((position) => position.xAdvance),
+        [543, 574],
+      );
     });
 
     it('should not change variation metrics of glyphs used by several composites', function () {
@@ -184,6 +235,20 @@ describe('variations', function () {
     });
   });
 
+  describe('phantom points', function () {
+    it('varies the vertical advance by the bottom phantom point', function () {
+      // HarfBuzz's SourceSansVariable-Roman.modcomp.ttf without HVAR, so the
+      // advances come from the gvar phantom points. HarfBuzz advances its C
+      // by 990 vertically at wght 900:
+      let font = fontkit.openSync(
+        new URL('data/PhantomTest/PhantomTest-VF.ttf', import.meta.url),
+      );
+      let glyph = font.getVariation({ wght: 900 }).getGlyph(1);
+      assert.equal(glyph.advanceWidth, 586);
+      assert.equal(glyph.advanceHeight, 990);
+    });
+  });
+
   describe('CFF2 variations', function () {
     let font = fontkit.openSync(
       new URL('data/fonttest/AdobeVFPrototype-Subset.otf', import.meta.url),
@@ -192,7 +257,7 @@ describe('variations', function () {
     it('applies variations to CFF2 glyphs', function () {
       assert.equal(
         font.getVariation({ wght: 100 }).glyphsForString('$')[0].path.toSVG(),
-        'M245.82 14.61C187.88 14.61 147.25 26.89 101.25 68.2L141.87 23.46L116.86 116.93C110.69 142.99 95.97 149.44 81.44 149.44C65.26 149.44 55.63 141.35 52.46 125.72C71.02 40.17 137.46 -13 244.46 -13C347.69 -13 435.51 46.25 435.51 156.16C435.51 229.42 405.44 295.15 271.16 349.44L247 358.79C159.98 393.45 118.52 438.64 118.52 505.55C118.52 592.21 177.71 637.22 261.9 637.22C310.84 637.22 346.11 625.66 389.56 584.63L347.76 628.64L372.77 535.16C380.4 510.11 394.48 502.66 408.47 502.66C423.83 502.66 434.27 510.48 437.17 526.38C418.07 613.84 347.53 665.1 258.91 665.1C160.66 665.1 78.39 606.22 78.39 499.85C78.39 414.41 128.01 361.14 223.54 320.5L260.54 304.59C366.66 258.56 395.38 216.91 395.38 152.46C395.38 65.35 333.64 14.61 245.82 14.61ZM267.35 330.74L267.35 758.74L240.46 758.74L240.46 330.74L267.35 330.74ZM240.18 -115L267.08 -115L267.08 330.74L240.18 330.74L240.18 -115Z',
+        'M245.82 14.61C187.88 14.61 147.25 26.89 101.25 68.19L141.87 23.46L116.86 116.93C110.69 142.99 95.97 149.44 81.44 149.44C65.26 149.44 55.63 141.35 52.46 125.72C71.02 40.17 137.46 -13 244.46 -13C347.69 -13 435.51 46.25 435.51 156.17C435.51 229.43 405.44 295.16 271.17 349.44L247 358.8C159.98 393.45 118.52 438.64 118.52 505.55C118.52 592.2 177.71 637.21 261.9 637.21C310.83 637.21 346.11 625.66 389.56 584.63L347.76 628.64L372.77 535.17C380.4 510.11 394.48 502.66 408.47 502.66C423.83 502.66 434.27 510.48 437.17 526.38C418.07 613.83 347.53 665.1 258.91 665.1C160.66 665.1 78.39 606.21 78.39 499.84C78.39 414.41 128.01 361.14 223.54 320.49L260.54 304.58C366.66 258.56 395.38 216.91 395.38 152.46C395.38 65.35 333.64 14.61 245.82 14.61ZM267.35 330.74L267.35 758.74L240.46 758.74L240.46 330.74L267.35 330.74ZM240.18 -115L267.08 -115L267.08 330.74L240.18 330.74L240.18 -115Z',
       );
 
       assert.equal(
@@ -206,7 +271,7 @@ describe('variations', function () {
       assert.equal(glyph.name, 'dollar.nostroke');
       assert.equal(
         glyph.path.toSVG(),
-        'M258.1 38.37C197.22 38.37 166.53 48.42 118 71.47L192.04 19.47L182.62 103.05C176.51 155.21 154.51 174.1 114.52 174.1C89.15 174.1 64.21 160.58 51 125.42C51.63 35.9 124.22 -15.53 258.15 -15.53C416.88 -15.53 513.19 67.21 513.19 175.05C513.19 278.1 457.04 327.94 322.04 388.41L289.09 403.1C231.56 428.62 203.34 451.84 203.34 499.84C203.34 562.22 244.35 589.11 300.67 589.11C341.61 589.11 370.04 584.96 420.46 562.06L340.68 607.32L351.78 538.9C362.94 467.54 398.04 453.54 434.35 453.54C459.25 453.54 486.35 467.75 491.82 505.58C490.87 589.9 407.51 643.16 289.67 643.16C141 643.16 57.16 563.16 57.16 460.32C57.16 356.96 121.68 307.16 232.58 255.85L264.53 241.17C333.53 209.49 362.8 186.22 362.8 129.96C362.8 77 319.9 38.37 258.1 38.37ZM317.72 615.64L317.72 734.01L251.63 734.01L251.63 615.64L317.72 615.64ZM253.15 -115L319.25 -115L319.25 13.68L253.15 13.68L253.15 -115Z',
+        'M258.1 38.37C197.21 38.37 166.53 48.42 118 71.47L192.05 19.47L182.62 103.05C176.51 155.21 154.51 174.1 114.52 174.1C89.15 174.1 64.21 160.58 51 125.42C51.63 35.9 124.21 -15.53 258.15 -15.53C416.88 -15.53 513.19 67.21 513.19 175.05C513.19 278.1 457.04 327.94 322.04 388.41L289.09 403.1C231.56 428.62 203.35 451.84 203.35 499.84C203.35 562.21 244.35 589.11 300.67 589.11C341.62 589.11 370.04 584.95 420.46 562.06L340.68 607.32L351.79 538.9C362.94 467.54 398.05 453.54 434.36 453.54C459.25 453.54 486.35 467.75 491.83 505.58C490.88 589.9 407.51 643.16 289.67 643.16C141 643.16 57.16 563.16 57.16 460.32C57.16 356.95 121.68 307.16 232.58 255.85L264.53 241.17C333.53 209.49 362.8 186.22 362.8 129.95C362.8 77 319.9 38.37 258.1 38.37ZM317.72 615.64L317.72 734.01L251.63 734.01L251.63 615.64L317.72 615.64ZM253.15 -115L319.25 -115L319.25 13.68L253.15 13.68L253.15 -115Z',
       );
     });
   });
@@ -339,31 +404,24 @@ describe('variations', function () {
 
     it('lays out text in a variation of a WOFF2', function () {
       // as 'should support adjusting GPOS mark anchor points for variations' does in the sfnt
-      let run = open('Mada/Mada-VF.woff2')
+      let { xOffset, yOffset } = open('Mada/Mada-VF.woff2')
         .getVariation({ wght: 900 })
-        .layout('ف');
-      assert.equal(Math.floor(run.positions[0].xOffset), 639);
-      assert.equal(Math.floor(run.positions[0].yOffset), 542);
+        .layout('ف').positions[0];
+      assert.deepEqual([xOffset, yOffset], [640, 542]);
     });
   });
 
   describe('MVAR', function () {
-    // HarfBuzz's metrics at each variation, rounded to whole units like hb-info:
-    let round = (metrics) =>
-      Object.fromEntries(
-        Object.entries(metrics).map(([key, value]) => [key, Math.round(value)]),
-      );
-
+    // HarfBuzz's metrics at each variation, which it rounds to whole units:
     it('varies the typo ascent, descent and cap height', function () {
       let font = fontkit.openSync(
         new URL('data/Playwrite/Playwrite-MM-Subset.ttf', import.meta.url),
       );
-      let { ascent, descent, capHeight } = font.getVariation({ YEXT: 1000 });
-      assert.deepEqual(round({ ascent, descent, capHeight }), {
-        ascent: 2040,
-        descent: -1020,
-        capHeight: 1500,
-      });
+      let { ascent, descent, capHeight } = font.getVariation({ YEXT: 777 });
+      assert.deepEqual(
+        { ascent, descent, capHeight },
+        { ascent: 1767, descent: -790, capHeight: 1277 },
+      );
     });
 
     it('varies the underline and the x-height', function () {
@@ -371,10 +429,10 @@ describe('variations', function () {
         new URL('data/Recursive/Recursive-ABC.ttf', import.meta.url),
       );
       let { underlinePosition, underlineThickness, xHeight } =
-        font.getVariation({ wght: 1000 });
+        font.getVariation({ wght: 777 });
       assert.deepEqual(
-        round({ underlinePosition, underlineThickness, xHeight }),
-        { underlinePosition: -145, underlineThickness: 150, xHeight: 550 },
+        { underlinePosition, underlineThickness, xHeight },
+        { underlinePosition: -176, underlineThickness: 108, xHeight: 540 },
       );
     });
 
@@ -384,7 +442,7 @@ describe('variations', function () {
       );
       // Read the default metrics first, which a variation must not reuse:
       assert.equal(font.xHeight, 489);
-      assert.equal(Math.round(font.getVariation({ wght: 900 }).xHeight), 498);
+      assert.equal(font.getVariation({ wght: 900 }).xHeight, 498);
     });
   });
 });

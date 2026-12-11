@@ -6,8 +6,22 @@
 - Use decoded variation coordinates and phantom-derived horizontal bearings for transformed WOFF2 subsets
 - Reject WOFF2 subsetting with transformed hmtx instead of emitting incorrect horizontal metrics
 - Reject truncated WOFF2 glyph instruction data while decoding transformed glyphs
+- Apply variable-font kerning at the selected weight for pairs stored in GPOS PairSets (#458)
+- Classify Indic syllable modifiers like HarfBuzz, so Tamil superscript digits (as in ப்³ரஹ்ம) and the Bengali sandhi mark no longer get a dotted circle after a virama, and a footnote digit after a bindu (as in हैं²) no longer gets one either
+- Fix CID-keyed CFF and CFF2 fonts whose Top DICT lists FDSelect before CharStrings, which failed to load their glyphs
+- Include quadratic curve extrema that could be missed when computing TrueType glyph bounding boxes
+- Apply VVAR adjustments to vertical glyph advances in variable fonts (#424)
+- Fix CFF arithmetic, stack and storage operators: they no longer throw a ReferenceError, and sub, div, exch, put, ifelse, index and roll take their operands in the order of the Type 2 charstring format (#450)
+- Round the GPOS kerning and anchor deltas of variations to whole units like HarfBuzz
+- Round the MVAR deltas of variations to whole units like HarfBuzz, so their ascent, descent and other metrics are whole numbers
+- Apply a lookup that a feature lists more than once only once, like HarfBuzz, so kerning is no longer doubled in such fonts
+- Fix a crash when gvar stores point numbers as words
+- Return glyphs requested without code points without the code points of earlier requests, so layout no longer depends on what was laid out before (#441, #442)
 - Ship TypeScript declarations for every entry point, adapted from `@types/fontkit`, which is no longer needed (#439)
 - End the second curve of CFF hflex and hflex1 operators at the starting y, so later points are no longer shifted (#437)
+- Add support for the STAT table
+- Place the bottom phantom point below the top one, so gvar varies vertical advances in the right direction (#421)
+- Normalize variation coordinates like HarfBuzz, so FeatureVariations apply at the axis default and on condition boundaries
 - Expose the shaped glyph infos on the glyph run, with the features the shaper applied to each glyph
 - Limit the length of glyph runs that multiple substitutions can produce to 256 times the input or 65536 glyphs, like HarfBuzz, so fonts can no longer make layout hang with exponentially growing substitutions (#221)
 - Apply MVAR deltas to the ascent, descent, line gap, cap height, x-height and underline metrics of variations

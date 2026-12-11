@@ -224,7 +224,7 @@ have axis names as keys, and numbers as values (should be in the range specified
 
 #### `font.getGlyph(glyph_id, codePoints = [])`
 
-Returns a glyph object for the given glyph id. You can pass the array of code points this glyph represents for your use later, and it will be stored in the glyph object.
+Returns a glyph object for the given glyph id. You can pass the array of code points this glyph represents for your use later, and it will be stored in the glyph object. Without code points, the glyph has none, even after earlier calls with code points for the same id.
 
 #### `font.createSubset()`
 
@@ -257,6 +257,7 @@ You do not create glyph objects directly. They are created by various methods on
 * `bbox` - the glyph’s bounding box, i.e. the rectangle that encloses the glyph outline as tightly as possible.
 * `cbox` - the glyph’s control box. This is often the same as the bounding box, but is faster to compute. Because of the way bezier curves are defined, some of the control points can be outside of the bounding box. Where `bbox` takes this into account, `cbox` does not. Thus, `cbox` is less accurate, but faster to compute. See [here](http://www.freetype.org/freetype2/docs/glyphs/glyphs-6.html#section-2) for a more detailed description.
 * `advanceWidth` - the glyph’s advance width.
+* `advanceHeight` - the glyph’s vertical advance, including VVAR adjustments for the selected variation.
 
 ### `glyph.render(ctx, size)`
 
