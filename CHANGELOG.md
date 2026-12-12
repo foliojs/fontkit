@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Use the Windows symbol cmap of fonts such as Wingdings like HarfBuzz: prefer it to other cmaps, and map U+0000-U+00FF to U+F000-U+F0FF when the font has no glyph for them, so fonts with only a symbol cmap no longer throw "Could not find a supported cmap table" ([foliojs/pdfkit#1137](https://github.com/foliojs/pdfkit/issues/1137))
 - Reconstruct transformed WOFF2 TrueType glyphs when subsetting, preserving point indices, glyph instructions and component records
 - Use decoded variation coordinates and phantom-derived horizontal bearings for transformed WOFF2 subsets
 - Reject WOFF2 subsetting with transformed hmtx instead of emitting incorrect horizontal metrics
