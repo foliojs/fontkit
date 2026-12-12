@@ -288,7 +288,20 @@ export class TTFFont {
   }
 
   get _cmapProcessor() {
-    return new CmapProcessor(this.cmap);
+    return new CmapProcessor(this.cmap, this._getFontPage());
+  }
+
+  // The Windows 3.1 font page in the high byte of fsSelection, which only
+  // version 0 OS/2 tables have. fsSelection is decoded as named bits, so the
+  // raw value is read here.
+  _getFontPage() {
+    if (this['OS/2']?.version !== 0) {
+      return 0;
+    }
+
+    let stream = this._getTableStream('OS/2');
+    stream.pos += 62;
+    return stream.readUInt16BE() & 0xff00;
   }
 
   /**
