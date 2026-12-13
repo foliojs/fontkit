@@ -236,6 +236,47 @@ describe('variations', function () {
   });
 
   describe('phantom points', function () {
+    // empty-glyph-variations.ttf has no HVAR, so its advances come from the
+    // gvar phantom points, which glyphs without contours have too
+    let emptyGlyphs = fontkit.openSync(
+      new URL('data/empty-glyph-variations.ttf', import.meta.url),
+    );
+
+    it('varies the advances of empty glyphs', function () {
+      // its space has no data, its no-break space is a header with no
+      // contours, and its en space has no gvar data. HarfBuzz advances them
+      // by 350, 310 and 500 at wght 800, and the space by 1050 vertically:
+      let glyphs = emptyGlyphs
+        .getVariation({ wght: 800 })
+        .glyphsForString(' \u00a0\u2002');
+      assert.deepEqual(
+        glyphs.map((glyph) => glyph.advanceWidth),
+        [350, 310, 500],
+      );
+      assert.deepEqual(
+        glyphs.map((glyph) => glyph.advanceHeight),
+        [1050, 1000, 1000],
+      );
+
+      // and they stay empty
+      for (let glyph of glyphs) {
+        assert.equal(glyph.path.commands.length, 0);
+        let { minX, minY, maxX, maxY } = glyph.bbox;
+        assert.deepEqual([minX, minY, maxX, maxY], [0, 0, 0, 0]);
+      }
+    });
+
+    it('lays out empty glyphs with their varied advances', function () {
+      // HarfBuzz's advances at wght 600:
+      let { positions } = emptyGlyphs
+        .getVariation({ wght: 600 })
+        .layout(' \u00a0\u2002');
+      assert.deepEqual(
+        positions.map((position) => position.xAdvance),
+        [300, 280, 500],
+      );
+    });
+
     it('varies the vertical advance by the bottom phantom point', function () {
       // HarfBuzz's SourceSansVariable-Roman.modcomp.ttf without HVAR, so the
       // advances come from the gvar phantom points. HarfBuzz advances its C
@@ -319,6 +360,12 @@ describe('variations', function () {
         'fonttest/TestGVARFour.ttf',
         'fonttest/TestGVARFour.woff2',
         { wght: 150, cntr: 50 },
+      ],
+      // empty glyphs, whose phantom points a variation moves
+      [
+        'empty-glyph-variations.ttf',
+        'empty-glyph-variations.woff2',
+        { wght: 800 },
       ],
       // composite glyphs, whose components a variation moves
       ['Mada/Mada-VF.ttf', 'Mada/Mada-VF.woff2', { wght: 900 }],

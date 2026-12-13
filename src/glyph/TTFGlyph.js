@@ -116,9 +116,16 @@ export default class TTFGlyph extends Glyph {
     let glyfPos = this._font.loca.offsets[this.id];
     let nextPos = this._font.loca.offsets[this.id + 1];
 
-    // Nothing to do if there is no data for this glyph
+    // A glyph without data has no contours, but a variation still moves the
+    // phantom points its metrics are measured from
     if (glyfPos === nextPos) {
-      return null;
+      if (!this._font._variationProcessor) {
+        return null;
+      }
+
+      let glyph = { numberOfContours: 0, xMin: 0, yMin: 0, xMax: 0, yMax: 0 };
+      this._applyVariation(glyph);
+      return glyph;
     }
 
     let stream = this._font._getTableStream('glyf');
@@ -131,6 +138,8 @@ export default class TTFGlyph extends Glyph {
       this._decodeSimple(glyph, stream);
     } else if (glyph.numberOfContours < 0) {
       this._decodeComposite(glyph, stream, startPos);
+    } else if (this._font._variationProcessor) {
+      this._applyVariation(glyph);
     }
 
     return glyph;
@@ -290,6 +299,11 @@ export default class TTFGlyph extends Glyph {
         glyph.components[i].dx = point.x;
         glyph.components[i].dy = point.y;
       }
+    } else {
+      // An empty glyph has only its phantom points
+      let points = this._getPhantomPoints(glyph);
+      this._font._variationProcessor.transformPoints(this.id, points);
+      glyph.phantomPoints = points;
     }
   }
 

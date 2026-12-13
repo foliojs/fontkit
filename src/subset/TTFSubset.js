@@ -25,9 +25,16 @@ export default class TTFSubset extends Subset {
     if (glyf && this.font._variationProcessor) {
       // If this is a TrueType variation glyph, re-encode the path and take the
       // left side bearing from it. Compound glyphs are flattened too, as the
-      // offsets of their components vary.
-      buffer = this.glyphEncoder.encodeSimple(glyph.path, glyf.instructions);
-      bearing = glyph.path.cbox.minX;
+      // offsets of their components vary. An empty glyph stays without data,
+      // with the bearing of its varied phantom points.
+      let { path } = glyph;
+      if (glyf.numberOfContours === 0) {
+        buffer = new Uint8Array(0);
+        bearing = glyph._getMetrics().leftBearing;
+      } else {
+        buffer = this.glyphEncoder.encodeSimple(path, glyf.instructions);
+        bearing = path.cbox.minX;
+      }
     } else if (glyf && glyf.numberOfContours < 0) {
       // if it is a compound glyph, include its components
       buffer = new Uint8Array(buffer);

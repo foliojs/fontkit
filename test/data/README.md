@@ -7,3 +7,5 @@ fonts are included in the subfolders for each family, along with the font files 
 `symbol-unicode-cmap.ttf` is a synthetic fixture made the same way. Its Windows symbol (3,0) subtable maps U+F020 and U+F061, and its Windows Unicode (3,1) subtable maps U+0020, U+0061 and U+0062, with U+0061 going to a different glyph than U+F061.
 
 `vertical-advances.ttc` is a synthetic fixture made with fontTools from rectangular glyphs. Its two faces have a weight axis from 400 to 800. The TrueType face uses glyph indices for VVAR advances. The CFF2 face maps A and C to the same delta and B to the opposite delta.
+
+`empty-glyph-variations.ttf` is a synthetic fixture made with fontTools' FontBuilder. It has a weight axis from 400 to 800 and no HVAR table, so its advances come from the gvar phantom points. At wght 800, gvar widens its space, which has no glyph data, by 100 and makes it 50 taller, and widens its no-break space, a 12-byte glyph with no contours, by 60, with a left side bearing of -10. Its en space has a left side bearing of 40 and no gvar data. `empty-glyph-variations.woff2` is the same font compressed with fontTools, which transforms its glyf table.
