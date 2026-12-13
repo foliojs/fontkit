@@ -4,6 +4,10 @@ import GlyphInfo from './GlyphInfo';
 import GSUBProcessor from './GSUBProcessor';
 import GPOSProcessor from './GPOSProcessor';
 
+// Use the same operation allowance as AAT, based on the original run length.
+const MAX_OPS_FACTOR = 4096;
+const MAX_OPS_MIN = 65536;
+
 export default class OTLayoutEngine {
   constructor(font) {
     this.font = font;
@@ -23,6 +27,11 @@ export default class OTLayoutEngine {
   }
 
   setup(glyphRun) {
+    // All shaping stages, including GSUB and GPOS, share one lookup budget.
+    let budget = {
+      ops: Math.max(glyphRun.glyphs.length * MAX_OPS_FACTOR, MAX_OPS_MIN),
+      depth: 0,
+    };
     // Map glyphs to GlyphInfo objects so data can be passed between
     // GSUB and GPOS without mutating the real (shared) Glyph objects.
     this.glyphInfos = glyphRun.glyphs.map(
@@ -32,6 +41,7 @@ export default class OTLayoutEngine {
     // Select a script based on what is available in GSUB/GPOS.
     let script = null;
     if (this.GPOSProcessor) {
+      this.GPOSProcessor.lookupBudget = budget;
       script = this.GPOSProcessor.selectScript(
         glyphRun.script,
         glyphRun.language,
@@ -40,6 +50,7 @@ export default class OTLayoutEngine {
     }
 
     if (this.GSUBProcessor) {
+      this.GSUBProcessor.lookupBudget = budget;
       script = this.GSUBProcessor.selectScript(
         glyphRun.script,
         glyphRun.language,
