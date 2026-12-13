@@ -160,6 +160,38 @@ describe('font subsetting', function () {
           [0, -10, 40],
         );
       });
+
+      it('should round the varied glyphs once all deltas are added', function () {
+        // the fontTools instancer gives these outlines and metrics to the
+        // space, a, c and d of gvar-rounding.ttf at wght 540 and wdth 135
+        let font = fontkit
+          .openSync(new URL('data/gvar-rounding.ttf', import.meta.url))
+          .getVariation({ wght: 540, wdth: 135 });
+        let subset = font.createSubset();
+        for (let glyph of font.glyphsForString(' acd')) {
+          subset.includeGlyph(glyph);
+        }
+
+        let f = fontkit.create(subset.encode());
+        let ids = [1, 2, 3, 4];
+        assert.deepEqual(
+          ids.map((id) => f.getGlyph(id).path.toSVG()),
+          [
+            '',
+            'M102 2L102 502L402 502L402 2Z',
+            'M102 2L102 502L402 502L402 2Z',
+            'M202 302L202 402L302 402L302 302Z',
+          ],
+        );
+        assert.deepEqual(
+          ids.map((id) => f.hmtx.metrics.get(id).advance),
+          [251, 502, 500, 500],
+        );
+        assert.deepEqual(
+          ids.map((id) => f.hmtx.metrics.get(id).bearing),
+          [-1, 102, 102, 202],
+        );
+      });
     });
   });
 

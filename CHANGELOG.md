@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Add up the gvar deltas of all regions before rounding them, like HarfBuzz and FreeType, so the outlines and subsets of variable TrueType fonts, and the advances of those without an HVAR table such as Skia, are no longer off by a unit or two
 - Apply gvar deltas to the phantom points of empty glyphs, like HarfBuzz, so the advances of spaces vary in variable fonts without an HVAR table, such as Skia
 - Use the Windows symbol cmap of fonts such as Wingdings like HarfBuzz: prefer it to other cmaps, and map U+0000-U+00FF to U+F000-U+F0FF when the font has no glyph for them, so fonts with only a symbol cmap no longer throw "Could not find a supported cmap table" ([foliojs/pdfkit#1137](https://github.com/foliojs/pdfkit/issues/1137))
 - Mirror brackets and other characters with a Bidi_Mirroring_Glyph in right-to-left text like HarfBuzz, and apply `rtlm` only to the glyphs that were not mirrored
