@@ -1,5 +1,6 @@
 import * as fontkit from 'fontkit';
 import assert from 'assert';
+import fs from 'fs';
 
 describe('character to glyph mapping', function () {
   describe('basic cmap handling', function () {
@@ -159,6 +160,105 @@ describe('character to glyph mapping', function () {
         glyphs.map((g) => g.id),
         [1, 96, 0, 0],
       );
+    });
+  });
+
+  describe('Windows symbol cmaps', function () {
+    // Its only cmap subtables are (3,0) and a format 14 one for variation sequences. The expected glyphs come from hb-shape.
+    let font = fontkit.openSync(
+      new URL('data/symbol-cmap.ttf', import.meta.url),
+    );
+
+    it('should map U+0000-U+00FF to U+F000-U+F0FF like HarfBuzz', function () {
+      let glyphs = font.glyphsForString('A\uf041a\uf061 \u00ff\u0100\uf100b');
+      assert.deepEqual(
+        glyphs.map((g) => g.id),
+        [2, 3, 4, 4, 1, 6, 0, 7, 0],
+      );
+      assert.deepEqual(glyphs[2].codePoints, [0x61]);
+
+      assert.equal(font.glyphForCodePoint(0x61).id, 4);
+      assert(font.hasGlyphForCodePoint(0x61));
+      assert(font.hasGlyphForCodePoint(0xf061));
+      assert(!font.hasGlyphForCodePoint(0x62));
+      assert(!font.hasGlyphForCodePoint(0x100));
+    });
+
+    it('should list only the code points of the symbol cmap in characterSet', function () {
+      assert.deepEqual(
+        font.characterSet,
+        [0x41, 0xf020, 0xf041, 0xf061, 0xf0ff, 0xf100],
+      );
+      assert.deepEqual(font.stringsForGlyph(4), ['\uf061']);
+    });
+
+    it('should apply variation sequences to the code points of the symbol cmap', function () {
+      let glyphs = font.glyphsForString('\uf061\ufe00a\ufe00');
+      assert.deepEqual(
+        glyphs.map((g) => g.id),
+        [5, 4],
+      );
+    });
+
+    it('should lay out text with a symbol cmap', function () {
+      let run = font.layout('a b');
+      assert.deepEqual(
+        run.glyphs.map((g) => g.id),
+        [4, 1, 0],
+      );
+    });
+
+    it('should not map U+0000-U+00FF to U+F000-U+F0FF with a Windows 3.1 font page', function () {
+      // Version 0 OS/2 tables keep a font page in the high byte of fsSelection
+      let data = fs.readFileSync(
+        new URL('data/symbol-cmap.ttf', import.meta.url),
+      );
+      let offset = font.directory.tables['OS/2'].offset;
+      let mapped = [2, 3, 4, 4, 1, 6, 0, 7, 0];
+      let unmapped = [2, 3, 0, 4, 0, 0, 0, 7, 0];
+      for (let [version, fsSelection, expected] of [
+        [0, 0x0040, mapped],
+        [0, 0xb140, unmapped],
+        [3, 0xb100, mapped],
+      ]) {
+        let buffer = Buffer.from(data);
+        buffer.writeUInt16BE(version, offset);
+        buffer.writeUInt16BE(fsSelection, offset + 62);
+
+        let glyphs = fontkit
+          .create(buffer)
+          .glyphsForString('A\uf041a\uf061 \u00ff\u0100\uf100b');
+        assert.deepEqual(
+          glyphs.map((g) => g.id),
+          expected,
+        );
+      }
+    });
+
+    it('should prefer the symbol cmap to a Unicode cmap like HarfBuzz', function () {
+      // Its (3,1) subtable maps U+0061 and U+0062 to other glyphs
+      let font = fontkit.openSync(
+        new URL('data/symbol-unicode-cmap.ttf', import.meta.url),
+      );
+      let glyphs = font.glyphsForString('a\uf061b ');
+      assert.deepEqual(
+        glyphs.map((g) => g.id),
+        [2, 2, 0, 1],
+      );
+      assert.deepEqual(font.characterSet, [0xf020, 0xf061]);
+    });
+
+    it('should prefer the symbol cmap to a Macintosh cmap like HarfBuzz', function () {
+      // Like Wingdings, it has a (1,0) subtable mapping U+0061 too
+      let font = fontkit.openSync(
+        new URL('data/symbol-names.ttf', import.meta.url),
+      );
+      let glyphs = font.glyphsForString('a\uf061');
+      assert.deepEqual(
+        glyphs.map((g) => g.id),
+        [1, 1],
+      );
+      assert.deepEqual(font.characterSet, [0xf061]);
     });
   });
 

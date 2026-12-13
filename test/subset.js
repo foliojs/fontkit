@@ -131,6 +131,35 @@ describe('font subsetting', function () {
           assert.equal(f.getGlyph(i + 1).cbox.minX, glyphs[i].cbox.minX);
         }
       });
+
+      it('should keep empty glyphs without data, with their varied metrics', function () {
+        // gvar varies the advances of the space and the no-break space of
+        // empty-glyph-variations.ttf, and the left side bearing of the
+        // no-break space. Its en space has a left side bearing of 40. The
+        // fontTools instancer gives these metrics at wght 800:
+        let font = fontkit
+          .openSync(new URL('data/empty-glyph-variations.ttf', import.meta.url))
+          .getVariation({ wght: 800 });
+        let subset = font.createSubset();
+        for (let glyph of font.glyphsForString(' \u00a0\u2002')) {
+          subset.includeGlyph(glyph);
+        }
+
+        let { loca, hmtx } = fontkit.create(subset.encode());
+        let ids = [1, 2, 3];
+        assert.deepEqual(
+          ids.map((id) => loca.offsets[id + 1] - loca.offsets[id]),
+          [0, 0, 0],
+        );
+        assert.deepEqual(
+          ids.map((id) => hmtx.metrics.get(id).advance),
+          [350, 310, 500],
+        );
+        assert.deepEqual(
+          ids.map((id) => hmtx.metrics.get(id).bearing),
+          [0, -10, 40],
+        );
+      });
     });
   });
 
