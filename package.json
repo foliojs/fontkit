@@ -84,6 +84,7 @@
     "unicode-trie": "^3.0.0"
   },
   "devDependencies": {
+    "@unicode/unicode-12.0.0": "^2.1.1",
     "c8": "^12.0.0",
     "codepoints": "^1.3.0",
     "concat-stream": "^2.0.0",
