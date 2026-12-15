@@ -393,6 +393,32 @@ describe('glyphs', function () {
     });
   });
 
+  describe('WOFF2 horizontal metrics', function () {
+    for (let [name, bearings] of [
+      ['untransformed', [8, -11, 6, 101, -7]],
+      ['proportional', [0, -24, 0, 101, -7]],
+      ['monospaced', [8, -11, 6, 76, 0]],
+      ['both', [0, -24, 0, 76, 0]],
+    ]) {
+      it(`should read advances and bearings for ${name} metrics`, function () {
+        let font = fontkit.openSync(
+          new URL(`data/WOFF2Metrics/${name}.woff2`, import.meta.url),
+        );
+        let glyphs = Array.from({ length: font.numGlyphs }, (_, i) =>
+          font.getGlyph(i),
+        );
+        assert.deepEqual(
+          glyphs.map((glyph) => glyph.advanceWidth),
+          [500, 680, 720, 720, 720],
+        );
+        assert.deepEqual(
+          glyphs.map((glyph) => glyph._getMetrics().leftBearing),
+          bearings,
+        );
+      });
+    }
+  });
+
   describe('WOFF2 ttf glyph', function () {
     let font = fontkit.openSync(
       new URL(

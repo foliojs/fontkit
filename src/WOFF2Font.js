@@ -86,6 +86,57 @@ export class WOFF2Font extends TTFFont {
     return super._decodeTable(table);
   }
 
+  _getTableStream(tag) {
+    if (tag !== 'hmtx' || this.directory.tables.hmtx?.transformVersion !== 1) {
+      return super._getTableStream(tag);
+    }
+
+    // WOFF2 stores the advances first and omits one or both bearing arrays.
+    // Rebuild the ordinary hmtx layout for the existing table decoder.
+    this._decompress();
+    let advances = new r.DecodeStream(this.stream.buffer);
+    advances.pos = this.directory.tables.hmtx.offset;
+    let flags = advances.readUInt8();
+    if (flags < 1 || flags > 3) {
+      throw new Error('Invalid transformed hmtx flags');
+    }
+
+    let numGlyphs = this.numGlyphs;
+    let numMetrics = this.hhea.numberOfMetrics;
+    let glyf = this.directory.tables.glyf;
+    if (glyf.transformed && !this._transformedGlyphs) {
+      this._transformGlyfTable();
+    }
+    let offsets = glyf.transformed ? null : this.loca.offsets;
+    let bearings = new r.DecodeStream(advances.buffer);
+    bearings.pos = advances.pos + 2 * numMetrics;
+
+    let output = new r.EncodeStream(
+      new Uint8Array(2 * (numMetrics + numGlyphs)),
+    );
+    for (let i = 0; i < numGlyphs; i++) {
+      let longMetric = i < numMetrics;
+      if (longMetric) {
+        output.writeUInt16BE(advances.readUInt16BE());
+      }
+
+      let bearing;
+      if (!(flags & (longMetric ? 1 : 2))) {
+        bearing = bearings.readInt16BE();
+      } else if (glyf.transformed) {
+        bearing = this._transformedGlyphs[i].xMin;
+      } else if (offsets[i] === offsets[i + 1]) {
+        bearing = 0;
+      } else {
+        // The untransformed glyph header starts with numberOfContours, then xMin.
+        bearing = advances.view.getInt16(glyf.offset + offsets[i] + 2);
+      }
+      output.writeInt16BE(bearing);
+    }
+
+    return new r.DecodeStream(output.buffer);
+  }
+
   // Override this method to get a glyph and return our
   // custom subclass if there is a glyf table.
   _getBaseGlyph(glyph) {
