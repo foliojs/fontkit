@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Fix a crash when reading font metrics from fonts without a post table. Underline position and thickness now default to zero in these fonts.
+
 ### [3.1.0] - 15-12-2026
 
 - Limit CFF and CFF2 subroutine nesting to ten levels when parsing glyph outlines

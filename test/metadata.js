@@ -1,5 +1,6 @@
 import * as fontkit from 'fontkit';
 import assert from 'assert';
+import { readFileSync } from 'fs';
 
 describe('metadata', function () {
   let font = fontkit.openSync(
@@ -68,6 +69,17 @@ describe('metadata', function () {
     assert.equal(font.bbox.minY, -600);
     assert.equal(font.bbox.maxX, 2952);
     assert.equal(font.bbox.maxY, 2189);
+  });
+
+  it('returns font metrics without a post table', function () {
+    let data = readFileSync(
+      new URL('data/Mada/Mada-Regular.subset1.ttf', import.meta.url),
+    );
+    data.write('NONE', data.indexOf('post'));
+    let font = fontkit.create(data);
+    assert.equal(font.ascent, 900);
+    assert.equal(font.underlinePosition, 0);
+    assert.equal(font.underlineThickness, 0);
   });
 
   it('uses the typo metrics when the font sets useTypoMetrics', function () {
