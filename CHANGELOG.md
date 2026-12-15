@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+### [3.1.0] - 15-12-2026
+
 - Limit CFF and CFF2 subroutine nesting to ten levels when parsing glyph outlines
 - Limit nested OpenType lookups to prevent excessive processing and stack overflow during substitution and positioning
 - Bound character enumeration in cmap formats 4, 12 and 13 to prevent excessive CPU and memory use from malformed ranges
