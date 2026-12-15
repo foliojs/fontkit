@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Move the outlines of variable TrueType glyphs by their varied left phantom point, like FreeType and HarfBuzz, so glyphs of fonts such as Skia are no longer drawn off their origin
+
 ### [3.1.0] - 15-12-2026
 
 - Limit CFF and CFF2 subroutine nesting to ten levels when parsing glyph outlines
