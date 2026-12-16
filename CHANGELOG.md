@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Read glyph advance widths and left side bearings from transformed WOFF2 horizontal metrics (#466).
+
 ### [3.1.1] - 15-12-2026
 
 - Fix a crash when reading font metrics from fonts without a post table. Underline position and thickness now default to zero in these fonts.
