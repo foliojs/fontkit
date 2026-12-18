@@ -153,6 +153,8 @@ export class WOFF2Font extends TTFFont {
         return super._getBaseGlyph(glyph);
       }
     }
+
+    return this._glyphs[glyph];
   }
 
   _transformGlyfTable() {
