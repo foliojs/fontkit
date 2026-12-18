@@ -530,6 +530,42 @@ describe('glyphs', function () {
       assert.equal(glyph.bbox.maxX, 564);
       assert.equal(glyph.bbox.maxY, 656);
     });
+
+    it('should get the control box of a glyph with curves', function () {
+      let cbox = font.glyphsForString('\u02be')[0].cbox;
+      assert.deepEqual(
+        [cbox.minX, cbox.minY, cbox.maxX, cbox.maxY],
+        [30, 546, 158, 745],
+      );
+    });
+
+    let woff = fontkit.openSync(
+      new URL(
+        'data/SourceSansPro/SourceSansPro-Regular.ttf.woff',
+        import.meta.url,
+      ),
+    );
+
+    it('should get the same boxes and metrics as the WOFF font', function () {
+      for (let id = 0; id < font.numGlyphs; id++) {
+        let expected = woff.getGlyph(id);
+        let actual = font.getGlyph(id);
+        assert.deepEqual(actual.cbox, expected.cbox, `cbox of glyph ${id}`);
+        assert.deepEqual(
+          actual._getMetrics(),
+          expected._getMetrics(),
+          `metrics of glyph ${id}`,
+        );
+      }
+    });
+
+    it('should get an empty control box and the default advance for a glyph id past the end, like the WOFF font', function () {
+      let id = font.numGlyphs + 3;
+      let expected = woff.getGlyph(id);
+      let actual = font.getGlyph(id);
+      assert.deepEqual(actual.cbox, expected.cbox);
+      assert.equal(actual.advanceWidth, expected.advanceWidth);
+    });
   });
 
   describe('WOFF2 otf glyph', function () {
