@@ -4,6 +4,7 @@
 
 - Read glyph advance widths and left side bearings from transformed WOFF2 horizontal metrics (#466).
 - Keep the rest of the name table when a record uses an unknown platformID, such as the custom platform 4, instead of discarding every name.
+- Give the glyphs of WOFF2 fonts their control box as `cbox`, like those of TrueType and WOFF fonts, instead of their tight bounding box, which also made the top side bearings of glyphs without vertical metrics fractional.
 
 ### [3.1.1] - 15-12-2026
 
