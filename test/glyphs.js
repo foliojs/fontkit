@@ -296,6 +296,28 @@ describe('glyphs', function () {
     });
   });
 
+  describe('COLR glyphs with composite layers', function () {
+    let file = new URL('data/colr-composite.ttf', import.meta.url);
+    let layerPaths = (font, text) =>
+      font.layout(text).glyphs[0].layers.map(({ glyph }) => glyph.path.toSVG());
+
+    it('should draw a composite layer', function () {
+      let font = fontkit.openSync(file);
+      assert.deepEqual(layerPaths(font, '❤'), [
+        'M100 50L100 250L300 250L300 50Z',
+      ]);
+    });
+
+    it('should not depend on which color glyph is drawn first', function () {
+      let font = fontkit.openSync(file);
+      layerPaths(font, '❤');
+      assert.deepEqual(layerPaths(font, '💘'), [
+        'M0 0L0 200L200 200L200 0Z',
+        'M100 50L100 250L300 250L300 50Z',
+      ]);
+    });
+  });
+
   describe('COLR glyphs', function () {
     let font = fontkit.openSync(
       new URL('data/ss-emoji/ss-emoji-microsoft.ttf', import.meta.url),
