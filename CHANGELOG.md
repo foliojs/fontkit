@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Read glyph advance widths and left side bearings from transformed WOFF2 horizontal metrics (#466).
+- Keep the rest of the name table when a record uses an unknown platformID, such as the custom platform 4, instead of discarding every name.
 
 ### [3.1.1] - 15-12-2026
 
