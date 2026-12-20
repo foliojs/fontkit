@@ -380,6 +380,16 @@ export default class TTFGlyph extends Glyph {
       this._metrics.advanceHeight = Math.round(top.y - bottom.y);
       this._metrics.leftBearing = Math.round(glyph.xMin - left.x);
       this._metrics.topBearing = Math.round(top.y - glyph.yMax);
+    } else if (
+      glyph.phantomPoints &&
+      this._font.directory.tables.vmtx &&
+      !this._font.directory.tables.VVAR
+    ) {
+      // HVAR only varies the horizontal metrics. Like HarfBuzz, take the
+      // vertical ones of a font with vmtx but no VVAR from the phantom points.
+      let [, , top, bottom] = glyph.phantomPoints;
+      this._metrics.advanceHeight = Math.round(top.y - bottom.y);
+      this._metrics.topBearing = Math.round(top.y - glyph.yMax);
     }
 
     let contours = [];
@@ -410,6 +420,17 @@ export default class TTFGlyph extends Glyph {
     }
 
     return this._metrics;
+  }
+
+  get advanceHeight() {
+    // With HVAR, _getMetrics doesn't decode the glyph, so decode it here when
+    // the vertical advance comes from the phantom points
+    let { vmtx, VVAR } = this._font.directory.tables;
+    if (this._font._variationProcessor && vmtx && !VVAR) {
+      this.path;
+    }
+
+    return super.advanceHeight;
   }
 
   // Converts contours to a Path object that can be rendered
