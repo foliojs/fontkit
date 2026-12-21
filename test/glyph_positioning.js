@@ -42,6 +42,62 @@ describe('glyph positioning', function () {
       }
     });
 
+    describe('pair positioning and the next glyph', function () {
+      let pairFont = fontkit.openSync(
+        new URL('data/pair-pos-next-glyph.ttf', import.meta.url),
+      );
+      let only = (feature) => ({
+        calt: false,
+        case: false,
+        ss01: false,
+        ss02: false,
+        [feature]: true,
+      });
+      let origins = (text, feature) => {
+        let run = pairFont.layout(text, only(feature), 'DFLT', null, 'ltr');
+        let x = 0;
+        let y = 0;
+        return run.positions.map((p) => {
+          let origin = [x + p.xOffset, y + p.yOffset];
+          x += p.xAdvance;
+          y += p.yAdvance;
+          return origin;
+        });
+      };
+
+      it('should continue after the second glyph when it is adjusted too', function () {
+        // PairPos format 1: a a moves the first glyph left and the second down.
+        assert.deepEqual(origins('aaaa', 'calt'), [
+          [-100, 0],
+          [600, -100],
+          [1100, 0],
+          [1800, -100],
+        ]);
+        // PairPos format 2, the same adjustment by class.
+        assert.deepEqual(origins('abab', 'case'), [
+          [-50, 0],
+          [600, -50],
+          [1150, 0],
+          [1800, -50],
+        ]);
+      });
+
+      it('should process the second glyph next when it is not adjusted', function () {
+        assert.deepEqual(origins('aaaa', 'ss01'), [
+          [0, 0],
+          [500, 0],
+          [1000, 0],
+          [1500, 0],
+        ]);
+        assert.deepEqual(origins('abab', 'ss02'), [
+          [-50, 0],
+          [550, 0],
+          [1150, 0],
+          [1800, 0],
+        ]);
+      });
+    });
+
     it('should ignore duplicate features', function () {
       let { positions } = font.layout('Twitter', ['kern', 'kern']);
       return assert.deepEqual(
