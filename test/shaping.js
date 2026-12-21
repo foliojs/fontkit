@@ -54,6 +54,17 @@ describe('shaping', function () {
     });
   });
 
+  describe('bidi mirroring', function () {
+    // HarfBuzz's output: in right-to-left text, brackets and guillemets are
+    // mapped to their mirror, so they point the right way.
+    test(
+      'should mirror brackets and guillemets in right-to-left text',
+      'amiri/amiri-regular.ttf',
+      '(ب) «ب» [ب]',
+      '62+740|389+1897|64+740|3+600|108+850|389+1897|124+850|3+600|11+940|389+1897|12+940',
+    );
+  });
+
   describe('lookup application', function () {
     // lookup-continuation.ttf was built with fontTools from this feature file,
     // and the expected results are HarfBuzz's:
