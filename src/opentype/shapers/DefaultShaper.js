@@ -2,7 +2,15 @@ import { getCombiningClass, isDigit, isMark } from 'unicode-properties';
 import GlyphInfo from '../GlyphInfo';
 
 const VARIATION_FEATURES = ['rvrn'];
-const COMMON_FEATURES = ['ccmp', 'locl', 'rlig', 'mark', 'mkmk'];
+const COMMON_FEATURES = [
+  'abvm',
+  'blwm',
+  'ccmp',
+  'locl',
+  'rlig',
+  'mark',
+  'mkmk',
+];
 const FRACTIONAL_FEATURES = ['frac', 'numr', 'dnom'];
 const HORIZONTAL_FEATURES = ['calt', 'clig', 'liga', 'rclt', 'curs', 'kern'];
 const VERTICAL_FEATURES = ['vert'];

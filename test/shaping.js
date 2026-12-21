@@ -54,6 +54,18 @@ describe('shaping', function () {
     });
   });
 
+  describe('default shaper', function () {
+    // NotoSansDevanagari-DFLT.ttf lists its lookups only under DFLT and latn,
+    // so the default shaper applies them. Like HarfBuzz's, it applies abvm and
+    // blwm, which position the vowel signs and the virama:
+    test(
+      'should apply abvm and blwm',
+      'NotoSans/NotoSansDevanagari-DFLT.ttf',
+      'दु के र्',
+      '3+1064|5@96,0+0|1+532|2+1561|6@-454,0+0|1+532|4+838|7@-48,0+0',
+    );
+  });
+
   describe('lookup application', function () {
     // lookup-continuation.ttf was built with fontTools from this feature file,
     // and the expected results are HarfBuzz's:
