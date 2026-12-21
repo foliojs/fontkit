@@ -206,6 +206,8 @@ export default class GPOSProcessor extends OTProcessor {
           return false;
         }
 
+        // The component count comes from the anchor table, not from the code
+        // points, which is one for encoded ligatures such as U+FEFB.
         let ligAttach = table.ligatureArray[ligIndex];
         let markGlyph = this.glyphIterator.cur;
         let ligGlyph = this.glyphs[baseGlyphIndex];
@@ -213,11 +215,8 @@ export default class GPOSProcessor extends OTProcessor {
           ligGlyph.ligatureID &&
           ligGlyph.ligatureID === markGlyph.ligatureID &&
           markGlyph.ligatureComponent > 0
-            ? Math.min(
-                markGlyph.ligatureComponent,
-                ligGlyph.codePoints.length,
-              ) - 1
-            : ligGlyph.codePoints.length - 1;
+            ? Math.min(markGlyph.ligatureComponent, ligAttach.length) - 1
+            : ligAttach.length - 1;
 
         let markRecord = table.markArray[markIndex];
         let baseAnchor = ligAttach[compIndex][markRecord.class];

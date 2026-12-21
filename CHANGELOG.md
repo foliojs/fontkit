@@ -6,6 +6,7 @@
 - Keep the rest of the name table when a record uses an unknown platformID, such as the custom platform 4, instead of discarding every name.
 - Fix a crash when drawing a COLR layer that is a composite glyph, as in the Twemoji and OpenMoji fonts built with nanoemoji, and the empty layers it left in color glyphs drawn after it.
 - Return a WOFF2 glyph that is already loaded from `_getBaseGlyph`, so the layers of a WOFF2 COLR glyph no longer lose their glyph the second time they are read.
+- Attach marks to the last component of encoded ligatures such as U+FEFB lam-alef and U+FDF2 Allah, taking the component count from the ligature's anchor table like HarfBuzz, instead of from its code points.
 
 ### [3.1.1] - 15-12-2026
 
