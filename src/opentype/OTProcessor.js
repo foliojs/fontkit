@@ -41,6 +41,10 @@ export default class OTProcessor {
     this.positions = []; // only used by GPOS
     this.ligatureID = 1;
     this.currentFeature = null;
+
+    // Features whose lookups match only within a syllable, set by the layout
+    // engine for GSUB from the shaper
+    this.perSyllableFeatures = null;
   }
 
   findScript(script) {
@@ -212,6 +216,7 @@ export default class OTProcessor {
 
     for (let { feature, lookup } of lookups) {
       this.currentFeature = feature;
+      let isPerSyllable = this.perSyllableFeatures?.has(feature);
 
       let direction = this.isReverseLookup(lookup) ? -1 : 1;
       let startIndex = direction === -1 ? glyphs.length - 1 : 0;
@@ -226,7 +231,11 @@ export default class OTProcessor {
         this.glyphIterator.index >= 0 &&
         this.glyphIterator.index < glyphs.length
       ) {
-        if (feature in this.glyphIterator.cur.features) {
+        let glyph = this.glyphIterator.cur;
+        if (feature in glyph.features) {
+          this.glyphIterator.syllable = isPerSyllable
+            ? glyph.shaperInfo?.syllable
+            : null;
           for (let table of lookup.subTables) {
             if (this.applyLookup(lookup.lookupType, table)) {
               break;
