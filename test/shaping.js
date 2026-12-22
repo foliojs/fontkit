@@ -153,6 +153,15 @@ describe('shaping', function () {
       '223+1974|143+801|39+1176|270@180,80+0|268@1060,50+0|51+1452|101@900,-600+0|15+1798',
     );
 
+    // Encoded ligatures have one code point, but their anchor tables have one
+    // entry per component, and marks attach to the last one:
+    test(
+      'should attach marks to the last component of encoded ligatures',
+      'NotoSans/NotoKufiArabic-Regular.ttf',
+      '\uFEFB\u064E \uFDF2\u064E',
+      '100@640,-300+0|562+3213|3+696|100@300,-140+0|50+1380',
+    );
+
     test(
       'should handle cursive attachment positioning',
       'NotoSans/NotoNastaliqUrduDraft.ttf',
