@@ -350,7 +350,7 @@ export default class TTFGlyph extends Glyph {
       // resolve composite glyphs
       for (let component of glyph.components) {
         let contours = this._font
-          .getGlyph(component.glyphID)
+          ._getBaseGlyph(component.glyphID)
           ._getContours(true);
         for (let i = 0; i < contours.length; i++) {
           let contour = contours[i];
