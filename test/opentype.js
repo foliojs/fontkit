@@ -106,6 +106,25 @@ describe('opentype', function () {
       assert.equal(run.positions[0].xAdvance, run.glyphs[0].advanceWidth + 10);
     });
 
+    it('should only try lookups on glyphs that can start them', function () {
+      installLookups('GSUB', []);
+      let processor = font._layoutEngine.engine.GSUBProcessor;
+      let { applyLookup } = processor;
+      let calls = 0;
+      processor.applyLookup = function (...args) {
+        calls++;
+        return applyLookup.apply(this, args);
+      };
+
+      let [a, z] = [97, 122].map((c) => font.glyphForCodePoint(c).id);
+      let run = font.layout('azaz');
+      assert.deepEqual(
+        run.glyphs.map((glyph) => glyph.id),
+        [a + 1, z, a + 1, z],
+      );
+      assert.equal(calls, 2);
+    });
+
     it('should still apply valid nested substitutions', function () {
       installLookups('GSUB', [[1], [2]]);
       let run = font.layout('a');
