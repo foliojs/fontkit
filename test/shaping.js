@@ -145,6 +145,153 @@ describe('shaping', function () {
     );
   });
 
+  describe('default ignorables', function () {
+    // The expected results are HarfBuzz's, which skips default ignorables when
+    // matching, except for some joiners in GSUB:
+    test(
+      'should kern across a soft hyphen',
+      'FiraSans/FiraSans-Regular.ttf',
+      'T­o',
+      '254+462|2+0|566+584',
+    );
+
+    test(
+      'should form a ligature across a soft hyphen',
+      'FiraSans/FiraSans-Regular.ttf',
+      'f­i',
+      '746+575|2+0',
+    );
+
+    test(
+      'should not form a ligature across a zero width non-joiner',
+      'FiraSans/FiraSans-Regular.ttf',
+      'f‌i',
+      '457+335|2+0|491+282',
+    );
+
+    test(
+      'should kern across a zero width joiner',
+      'FiraSans/FiraSans-Regular.ttf',
+      'T‍o',
+      '254+462|2+0|566+584',
+    );
+
+    test(
+      'should form a ligature across a zero width joiner',
+      'FiraSans/FiraSans-Regular.ttf',
+      'f‍i',
+      '746+575|2+0',
+    );
+
+    test(
+      'should keep a zero width joiner in the input of Arabic features',
+      'amiri/amiri-regular.ttf',
+      'ل‍ا',
+      '2020+470|3+0|2322+360',
+    );
+
+    test(
+      'should skip a zero width joiner in the context of Arabic features',
+      'amiri/amiri-regular.ttf',
+      'بب‍ب',
+      '2067+1810|3+0|4503+500|4462+478',
+    );
+
+    test(
+      'should skip a zero width joiner in the context of Indic features',
+      'NotoSans/NotoSansDevanagari-Regular.ttf',
+      'हिन्द‍ी',
+      '561+530|61+1088|202+633|42+1064|3+0|607+530',
+    );
+
+    test(
+      'should keep a zero width non-joiner in the context of Indic features',
+      'NotoSans/NotoSansDevanagari-Regular.ttf',
+      'हिन्द‌ी',
+      '561+530|61+1088|202+633|42+1064|3+0|68+530',
+    );
+
+    // default-ignorables.ttf was built with fontTools from this feature file:
+    //
+    //   feature calt {
+    //     sub b' a by d;
+    //   } calt;
+    //
+    //   feature liga {
+    //     sub a uni00AD b by c;
+    //     sub b b by c;
+    //   } liga;
+    //
+    //   feature kern {
+    //     pos uni00AD <-25 0 0 0>;
+    //   } kern;
+    test(
+      'should match a default ignorable that a ligature lists',
+      'default-ignorables.ttf',
+      'a­b',
+      '4+500',
+    );
+
+    test(
+      'should zero the offset of a hidden default ignorable',
+      'default-ignorables.ttf',
+      'a­a',
+      '2+500|1+0|2+500',
+    );
+
+    test(
+      'should skip a zero width non-joiner in the context',
+      'default-ignorables.ttf',
+      'b‌a',
+      '6+500|1+0|2+500',
+    );
+
+    test(
+      'should form a ligature across a Mongolian vowel separator',
+      'default-ignorables.ttf',
+      'b᠎b',
+      '4+500|1+0',
+    );
+
+    // grapheme-joiner.ttf was built with fontTools from this feature file:
+    //
+    //   feature liga {
+    //     sub acutecomb dotbelowcomb by acute_dotbelow;
+    //     sub dotbelowcomb acutecomb by dotbelow_acute;
+    //   } liga;
+    //
+    //   markClass [acutecomb dotbelowcomb acute_dotbelow dotbelow_acute]
+    //     <anchor 0 0> @marks;
+    //
+    //   feature mark {
+    //     pos base a <anchor 200 300> mark @marks;
+    //   } mark;
+    test(
+      'should form a ligature across a combining grapheme joiner',
+      'grapheme-joiner.ttf',
+      'a\u0323\u034f\u0301',
+      '2+500|6@-300,300+0|1+0',
+    );
+
+    it('should keep a combining grapheme joiner that blocks mark reordering', function () {
+      let font = fontkit.openSync(
+        new URL('data/grapheme-joiner.ttf', import.meta.url),
+      );
+      let { glyphs } = font.layout('a\u0301\u034f\u0323');
+      assert.deepEqual(
+        glyphs.map((glyph) => glyph.name),
+        ['a', 'acutecomb', 'space', 'dotbelowcomb'],
+      );
+    });
+
+    test(
+      'should skip a combining grapheme joiner between letters',
+      'default-ignorables.ttf',
+      'b\u034fb',
+      '4+500|1+0',
+    );
+  });
+
   describe('arabic shaper', function () {
     test(
       'should shape Arabic text',

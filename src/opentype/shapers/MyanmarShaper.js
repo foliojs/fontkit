@@ -167,10 +167,14 @@ function isConsonant(info) {
   return CONSONANT_FLAGS.has(info.category);
 }
 
+const BASIC_FEATURES = ['rphf', 'pref', 'blwf', 'pstf'];
+const OTHER_FEATURES = ['pres', 'abvs', 'blws', 'psts'];
+
 export class MyanmarShaper extends DefaultShaper {
   // Fonts made for the older mymr tag use the default shaper, like HarfBuzz.
   static scripts = ['mym2'];
   static zeroMarkWidths = 'BEFORE_GPOS';
+  static manualZWJ = new Set([...BASIC_FEATURES, ...OTHER_FEATURES]);
 
   static planFeatures(plan) {
     plan.addStage(setupSyllables);
@@ -181,10 +185,10 @@ export class MyanmarShaper extends DefaultShaper {
 
     // Unlike Indic, HarfBuzz applies the basic features to all glyphs, each
     // in its own stage, then the other features together
-    for (let feature of ['rphf', 'pref', 'blwf', 'pstf']) {
+    for (let feature of BASIC_FEATURES) {
       plan.addStage(feature);
     }
-    plan.addStage(['pres', 'abvs', 'blws', 'psts']);
+    plan.addStage(OTHER_FEATURES);
   }
 }
 

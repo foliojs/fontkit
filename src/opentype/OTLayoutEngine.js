@@ -67,6 +67,10 @@ export default class OTLayoutEngine {
     this.shaper = Shapers.choose(shaperScript);
     this.plan = new ShapingPlan(this.font, shaperScript, glyphRun.direction);
     this.shaper.plan(this.plan, this.glyphInfos, glyphRun.features);
+    if (this.GSUBProcessor) {
+      // GSUB skips the joiners depending on the shaper's features:
+      this.GSUBProcessor.shaper = this.shaper;
+    }
 
     // Build the output features object: every shaper-chosen feature marked
     // `true`, then overlay the user's original values so alternateNumber
