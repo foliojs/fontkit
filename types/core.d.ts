@@ -398,11 +398,10 @@ export interface RenderContext extends PathContext {
   restore(): void;
 }
 
-export interface PathCommand {
-  command:
-    'moveTo' | 'lineTo' | 'quadraticCurveTo' | 'bezierCurveTo' | 'closePath';
-  args: number[];
-}
+/** A path command, with the arguments of the `PathContext` method it calls */
+export type PathCommand = {
+  [K in keyof PathContext]: { command: K; args: Parameters<PathContext[K]> };
+}[keyof PathContext];
 
 export interface BBOX {
   minX: number;
