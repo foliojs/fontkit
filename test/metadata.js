@@ -1,5 +1,6 @@
 import * as fontkit from 'fontkit';
 import assert from 'assert';
+import { readFileSync } from 'fs';
 
 describe('metadata', function () {
   let font = fontkit.openSync(
@@ -27,6 +28,34 @@ describe('metadata', function () {
     assert.equal(font.subfamilyName, 'Regular');
     assert.equal(font.fullName, 'Symbol Test Regular');
     assert.equal(font.postscriptName, 'SymbolTest-Regular');
+  });
+
+  it('keeps other names when a record has an unknown platformID', function () {
+    let data = readFileSync(
+      new URL('data/OpenSans/OpenSans-Regular.ttf', import.meta.url),
+    );
+
+    // Find the name table in the table directory.
+    let nameOffset = null;
+    for (let i = 0; i < data.readUInt16BE(4); i++) {
+      let offset = 12 + i * 16;
+      if (data.toString('ascii', offset, offset + 4) === 'name') {
+        nameOffset = data.readUInt32BE(offset + 8);
+      }
+    }
+
+    // Platform 4 is "custom" and 255 is unassigned; neither has a known
+    // encoding or language table. One such record must not discard the
+    // whole name table.
+    for (let platformID of [4, 255]) {
+      let mutated = Buffer.from(data);
+      mutated.writeUInt16BE(platformID, nameOffset + 6);
+
+      let font = fontkit.create(mutated);
+      assert.equal(font.familyName, 'Open Sans');
+      assert.equal(font.fullName, 'Open Sans');
+      assert.equal(font.postscriptName, 'OpenSans');
+    }
   });
 
   it('returns null for undecodable PostScript names (PDFKit #1687)', function () {
@@ -68,6 +97,17 @@ describe('metadata', function () {
     assert.equal(font.bbox.minY, -600);
     assert.equal(font.bbox.maxX, 2952);
     assert.equal(font.bbox.maxY, 2189);
+  });
+
+  it('returns font metrics without a post table', function () {
+    let data = readFileSync(
+      new URL('data/Mada/Mada-Regular.subset1.ttf', import.meta.url),
+    );
+    data.write('NONE', data.indexOf('post'));
+    let font = fontkit.create(data);
+    assert.equal(font.ascent, 900);
+    assert.equal(font.underlinePosition, 0);
+    assert.equal(font.underlineThickness, 0);
   });
 
   it('uses the typo metrics when the font sets useTypoMetrics', function () {

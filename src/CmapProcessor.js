@@ -3,6 +3,18 @@ import { getEncoding, getEncodingMapping } from './encodings';
 import { cache } from './cache';
 import { range } from './utils';
 
+function appendRange(codes, start, end) {
+  // cmap ranges are ordered. Never expand overlapping code points twice.
+  if (codes.length) {
+    start = Math.max(start, codes[codes.length - 1] + 1);
+  }
+
+  end = Math.min(end, 0x10ffff);
+  for (let code = start; code <= end; code++) {
+    codes.push(code);
+  }
+}
+
 export default class CmapProcessor {
   constructor(cmapTable, fontPage = 0) {
     this.encoding = null;
@@ -227,11 +239,8 @@ export default class CmapProcessor {
 
       case 4: {
         let res = [];
-        let endCodes = cmap.endCode.toArray();
-        for (let i = 0; i < endCodes.length; i++) {
-          let tail = endCodes[i] + 1;
-          let start = cmap.startCode.get(i);
-          res.push(...range(start, tail));
+        for (let i = 0; i < cmap.segCount; i++) {
+          appendRange(res, cmap.startCode.get(i), cmap.endCode.get(i));
         }
 
         return res;
@@ -247,8 +256,9 @@ export default class CmapProcessor {
       case 12:
       case 13: {
         let res = [];
-        for (let group of cmap.groups.toArray()) {
-          res.push(...range(group.startCharCode, group.endCharCode + 1));
+        for (let i = 0; i < cmap.nGroups; i++) {
+          let group = cmap.groups.get(i);
+          appendRange(res, group.startCharCode, group.endCharCode);
         }
 
         return res;
@@ -278,13 +288,15 @@ export default class CmapProcessor {
 
       case 4: {
         let res = [];
+        let next = 0;
         for (let i = 0; i < cmap.segCount; i++) {
           let end = cmap.endCode.get(i);
           let start = cmap.startCode.get(i);
           let rangeOffset = cmap.idRangeOffset.get(i);
           let delta = cmap.idDelta.get(i);
 
-          for (var c = start; c <= end; c++) {
+          // Keep the original segment start for glyph array offsets.
+          for (let c = Math.max(start, next); c <= end; c++) {
             let g = 0;
             if (rangeOffset === 0) {
               g = c + delta;
@@ -299,6 +311,9 @@ export default class CmapProcessor {
             if ((g & 0xffff) === gid) {
               res.push(c);
             }
+          }
+          if (start <= end) {
+            next = Math.max(next, end + 1);
           }
         }
 
@@ -333,9 +348,10 @@ export default class CmapProcessor {
 
       case 13: {
         let res = [];
-        for (let group of cmap.groups.toArray()) {
+        for (let i = 0; i < cmap.nGroups; i++) {
+          let group = cmap.groups.get(i);
           if (gid === group.glyphID) {
-            res.push(...range(group.startCharCode, group.endCharCode + 1));
+            appendRange(res, group.startCharCode, group.endCharCode);
           }
         }
 

@@ -2,10 +2,24 @@
 
 ### Unreleased
 
+- Read glyph advance widths and left side bearings from transformed WOFF2 horizontal metrics (#466).
+- Keep the rest of the name table when a record uses an unknown platformID, such as the custom platform 4, instead of discarding every name.
+- Fix a crash when drawing a COLR layer that is a composite glyph, as in the Twemoji and OpenMoji fonts built with nanoemoji, and the empty layers it left in color glyphs drawn after it.
+- Return a WOFF2 glyph that is already loaded from `_getBaseGlyph`, so the layers of a WOFF2 COLR glyph no longer lose their glyph the second time they are read.
+- Mirror brackets and other characters with a Bidi_Mirroring_Glyph in right-to-left text like HarfBuzz, and apply `rtlm` only to the glyphs that were not mirrored
+
+### [3.1.1] - 15-12-2026
+
+- Fix a crash when reading font metrics from fonts without a post table. Underline position and thickness now default to zero in these fonts.
+
+### [3.1.0] - 15-12-2026
+
+- Limit CFF and CFF2 subroutine nesting to ten levels when parsing glyph outlines
+- Limit nested OpenType lookups to prevent excessive processing and stack overflow during substitution and positioning
+- Bound character enumeration in cmap formats 4, 12 and 13 to prevent excessive CPU and memory use from malformed ranges
 - Add up the gvar deltas of all regions before rounding them, like HarfBuzz and FreeType, so the outlines and subsets of variable TrueType fonts, and the advances of those without an HVAR table such as Skia, are no longer off by a unit or two
 - Apply gvar deltas to the phantom points of empty glyphs, like HarfBuzz, so the advances of spaces vary in variable fonts without an HVAR table, such as Skia
 - Use the Windows symbol cmap of fonts such as Wingdings like HarfBuzz: prefer it to other cmaps, and map U+0000-U+00FF to U+F000-U+F0FF when the font has no glyph for them, so fonts with only a symbol cmap no longer throw "Could not find a supported cmap table" ([foliojs/pdfkit#1137](https://github.com/foliojs/pdfkit/issues/1137))
-- Mirror brackets and other characters with a Bidi_Mirroring_Glyph in right-to-left text like HarfBuzz, and apply `rtlm` only to the glyphs that were not mirrored
 - Apply variable-font kerning at the selected weight for pairs stored in GPOS PairSets (#458)
 - Classify Indic syllable modifiers like HarfBuzz, so Tamil superscript digits (as in ப்³ரஹ்ம) and the Bengali sandhi mark no longer get a dotted circle after a virama, and a footnote digit after a bindu (as in हैं²) no longer gets one either
 - Fix CID-keyed CFF and CFF2 fonts whose Top DICT lists FDSelect before CharStrings, which failed to load their glyphs
