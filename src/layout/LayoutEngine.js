@@ -145,7 +145,7 @@ export default class LayoutEngine {
         this.isDefaultIgnorable(codePoint) &&
         glyph.id === this.font.glyphForCodePoint(codePoint).id
       ) {
-        glyphs[i] = space;
+        glyphs[i] = this.font.getGlyph(space.id, glyph.codePoints);
         positions[i].xAdvance = 0;
         positions[i].yAdvance = 0;
       }
