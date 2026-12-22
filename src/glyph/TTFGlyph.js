@@ -50,13 +50,16 @@ export class Point {
 
 // Represents a component in a composite glyph
 class Component {
-  constructor(glyphID, dx, dy) {
+  constructor(glyphID) {
     this.glyphID = glyphID;
-    this.dx = dx;
-    this.dy = dy;
+    this.dx = this.dy = 0;
     this.pos = 0;
     this.scaleX = this.scaleY = 1;
     this.scale01 = this.scale10 = 0;
+    this.scaledOffset = false;
+    // The point numbers of the parent and of this component to match, used
+    // instead of the offset:
+    this.matchedPoints = null;
   }
 }
 
@@ -224,16 +227,28 @@ export default class TTFGlyph extends Glyph {
         haveInstructions = (flags & WE_HAVE_INSTRUCTIONS) !== 0;
       }
 
+      // The arguments are either signed offsets or unsigned point numbers:
+      let isOffset = (flags & ARGS_ARE_XY_VALUES) !== 0;
       if (flags & ARG_1_AND_2_ARE_WORDS) {
-        var dx = stream.readInt16BE();
-        var dy = stream.readInt16BE();
+        var arg1 = isOffset ? stream.readInt16BE() : stream.readUInt16BE();
+        var arg2 = isOffset ? stream.readInt16BE() : stream.readUInt16BE();
       } else {
-        var dx = stream.readInt8();
-        var dy = stream.readInt8();
+        var arg1 = isOffset ? stream.readInt8() : stream.readUInt8();
+        var arg2 = isOffset ? stream.readInt8() : stream.readUInt8();
       }
 
-      var component = new Component(glyphID, dx, dy);
+      var component = new Component(glyphID);
+      if (isOffset) {
+        component.dx = arg1;
+        component.dy = arg2;
+      } else {
+        component.matchedPoints = [arg1, arg2];
+      }
       component.pos = gPos;
+      // Like HarfBuzz and FreeType, scale offsets only when asked to:
+      component.scaledOffset =
+        (flags & (SCALED_COMPONENT_OFFSET | UNSCALED_COMPONENT_OFFSET)) ===
+        SCALED_COMPONENT_OFFSET;
 
       if (flags & WE_HAVE_A_SCALE) {
         // fixed number with 14 bits of fraction
@@ -352,20 +367,34 @@ export default class TTFGlyph extends Glyph {
         let contours = this._font
           ._getBaseGlyph(component.glyphID)
           ._getContours();
-        for (let i = 0; i < contours.length; i++) {
-          let contour = contours[i];
-          for (let j = 0; j < contour.length; j++) {
-            let point = contour[j];
-            let x =
-              point.x * component.scaleX +
-              point.y * component.scale10 +
-              component.dx;
-            let y =
-              point.y * component.scaleY +
-              point.x * component.scale01 +
-              component.dy;
-            points.push(new Point(point.onCurve, point.endContour, x, y));
+        let { scaleX, scaleY, scale01, scale10, matchedPoints } = component;
+        let transform = (x, y) => [
+          x * scaleX + y * scale10,
+          y * scaleY + x * scale01,
+        ];
+        let componentPoints = [];
+        for (let point of contours.flat()) {
+          let [x, y] = transform(point.x, point.y);
+          componentPoints.push(
+            new Point(point.onCurve, point.endContour, x, y),
+          );
+        }
+        let { dx, dy } = component;
+        if (matchedPoints) {
+          // Move the component's point onto the parent's, if both exist:
+          let parentPoint = points[matchedPoints[0]];
+          let componentPoint = componentPoints[matchedPoints[1]];
+          if (parentPoint && componentPoint) {
+            dx = parentPoint.x - componentPoint.x;
+            dy = parentPoint.y - componentPoint.y;
           }
+        } else if (component.scaledOffset) {
+          [dx, dy] = transform(dx, dy);
+        }
+        for (let point of componentPoints) {
+          point.x += dx;
+          point.y += dy;
+          points.push(point);
         }
       }
     } else {
