@@ -33,6 +33,10 @@ export default class OTProcessor {
       ? this.findVariationsIndex(variationCoords)
       : -1;
 
+    // Most lookups cover few of the glyphs in a run. Cache which ones, by lookup,
+    // to skip the others without trying every subtable.
+    this._startGlyphs = new Map();
+
     // initialize to default script + language
     this.selectScript();
 
@@ -213,6 +217,13 @@ export default class OTProcessor {
     for (let { feature, lookup } of lookups) {
       this.currentFeature = feature;
 
+      // Whether the lookup can start at a glyph, for the glyphs seen so far
+      let startGlyphs = this._startGlyphs.get(lookup);
+      if (!startGlyphs) {
+        startGlyphs = new Map();
+        this._startGlyphs.set(lookup, startGlyphs);
+      }
+
       let direction = this.isReverseLookup(lookup) ? -1 : 1;
       let startIndex = direction === -1 ? glyphs.length - 1 : 0;
 
@@ -226,7 +237,13 @@ export default class OTProcessor {
         this.glyphIterator.index >= 0 &&
         this.glyphIterator.index < glyphs.length
       ) {
-        if (feature in this.glyphIterator.cur.features) {
+        let glyph = this.glyphIterator.cur;
+        let canStart = startGlyphs.get(glyph.id);
+        if (canStart === undefined) {
+          canStart = this.canStartAt(lookup, glyph.id);
+          startGlyphs.set(glyph.id, canStart);
+        }
+        if (canStart && feature in glyph.features) {
           for (let table of lookup.subTables) {
             if (this.applyLookup(lookup.lookupType, table)) {
               break;
@@ -236,6 +253,29 @@ export default class OTProcessor {
         this.glyphIterator.move(direction);
       }
     }
+  }
+
+  // Return whether any subtable of a lookup covers a glyph as the first of its
+  // input sequence
+  canStartAt(lookup, glyph) {
+    return lookup.subTables.some((table) => {
+      let coverage = this.getStartCoverage(table);
+      return !coverage || this.coverageIndex(coverage, glyph) !== -1;
+    });
+  }
+
+  // Return the coverage that a subtable checks the current glyph against,
+  // or undefined if it has none
+  getStartCoverage(table) {
+    // Extension subtables wrap the actual one
+    table = table.extension ?? table;
+    return (
+      table.coverage ?? // most lookups
+      table.markCoverage ?? // mark to base and mark to ligature
+      table.mark1Coverage ?? // mark to mark
+      table.coverages?.[0] ?? // context format 3
+      table.inputCoverage?.[0] // chaining context format 3
+    );
   }
 
   // Return whether a subtable matched. On success, leave glyphIterator immediately

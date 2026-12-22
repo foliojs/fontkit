@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Skip lookups that cannot start at a glyph, and the variation store when positioning without variations, so text layout is about three times faster in fonts with many contextual lookups, such as Inter.
 - Read glyph advance widths and left side bearings from transformed WOFF2 horizontal metrics (#466).
 - Keep the rest of the name table when a record uses an unknown platformID, such as the custom platform 4, instead of discarding every name.
 - Fix a crash when drawing a COLR layer that is a composite glyph, as in the Twemoji and OpenMoji fonts built with nanoemoji, and the empty layers it left in color glyphs drawn after it.
