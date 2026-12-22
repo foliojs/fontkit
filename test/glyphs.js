@@ -75,6 +75,31 @@ describe('glyphs', function () {
       assert.equal(glyph.path.toSVG(), 'M30 20L130 -30L140 10L40 60Z');
     });
 
+    describe('composite offsets', function () {
+      // A 100 × 100 square, placed with a scaled offset in 'c', and with a
+      // 50 × 50 square matched to its top right corner by point numbers in 'd':
+      let compositeFont = fontkit.openSync(
+        new URL('data/composite-offsets.ttf', import.meta.url),
+      );
+
+      it('should scale the offset of a component with SCALED_COMPONENT_OFFSET', function () {
+        let glyph = compositeFont.glyphForCodePoint(0x63);
+        assert.equal(glyph.path.toSVG(), 'M150 0L300 0L300 150L150 150Z');
+        let { minX, minY, maxX, maxY } = glyph.bbox;
+        assert.deepEqual([minX, minY, maxX, maxY], [150, 0, 300, 150]);
+      });
+
+      it('should place a component by matching point numbers', function () {
+        let glyph = compositeFont.glyphForCodePoint(0x64);
+        assert.equal(
+          glyph.path.toSVG(),
+          'M0 0L100 0L100 100L0 100ZM100 100L150 100L150 150L100 150Z',
+        );
+        let { minX, minY, maxX, maxY } = glyph.bbox;
+        assert.deepEqual([minX, minY, maxX, maxY], [0, 0, 150, 150]);
+      });
+    });
+
     it('should resolve composite glyphs recursively', function () {
       let r = mada.layout('ي');
       assert.equal(
