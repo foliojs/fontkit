@@ -316,6 +316,49 @@ describe('glyphs', function () {
         'M100 50L100 250L300 250L300 50Z',
       ]);
     });
+
+    it('should draw glyphs without a color record with their outline', function () {
+      let font = fontkit.openSync(file);
+      let glyph = font.getGlyph(0);
+      assert.equal(glyph.type, 'COLR');
+      assert.equal(glyph.layers.length, 1);
+      assert.equal(glyph.layers[0].glyph.type, 'TTF');
+      assert.deepEqual(glyph.bbox, glyph.layers[0].glyph.bbox);
+    });
+
+    it('should get a color glyph after its outline was drawn as a layer', function () {
+      let font = fontkit.openSync(file);
+      let [layer] = font.layout('💘').glyphs[0].layers;
+      assert.equal(layer.glyph.type, 'TTF');
+      assert.equal(font.getGlyph(layer.glyph.id).type, 'COLR');
+    });
+  });
+
+  describe('COLR glyphs with only paint records', function () {
+    it('should fall back to the outline', function () {
+      let font = fontkit.openSync(
+        new URL('data/colr-paint.ttf', import.meta.url),
+      );
+      let [glyph] = font.layout('❤').glyphs;
+      let { minX, minY, maxX, maxY } = glyph.bbox;
+      assert.deepEqual([minX, minY, maxX, maxY], [0, 0, 200, 200]);
+      assert.equal(glyph.layers.length, 1);
+    });
+  });
+
+  describe('glyphs of a font without outlines', function () {
+    it('should have metrics and an empty path', function () {
+      let font = fontkit.openSync(
+        new URL('data/no-outlines.ttf', import.meta.url),
+      );
+      let run = font.layout('a❤');
+      assert.deepEqual(
+        run.positions.map((position) => position.xAdvance),
+        [400, 600],
+      );
+      assert.deepEqual(run.glyphs[1].codePoints, [0x2764]);
+      assert.equal(run.glyphs[1].path.toSVG(), '');
+    });
   });
 
   describe('COLR glyphs', function () {
@@ -332,15 +375,15 @@ describe('glyphs', function () {
       let glyph = font.glyphsForString('😜')[0];
       return assert.deepEqual(glyph.layers, [
         {
-          glyph: font.getGlyph(247),
+          glyph: font._getBaseGlyph(247),
           color: { red: 252, green: 194, blue: 0, alpha: 255 },
         },
         {
-          glyph: font.getGlyph(248),
+          glyph: font._getBaseGlyph(248),
           color: { red: 159, green: 79, blue: 0, alpha: 255 },
         },
         {
-          glyph: font.getGlyph(249),
+          glyph: font._getBaseGlyph(249),
           color: { red: 229, green: 65, blue: 65, alpha: 255 },
         },
       ]);
