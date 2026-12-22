@@ -3580,6 +3580,73 @@ describe('shaping', function () {
     );
   });
 
+  describe('common preprocessing in Indic and USE runs', function () {
+    // Like HarfBuzz, every shaper composes canonical equivalents and sets up
+    // fractions:
+    let font = fontkit.openSync(
+      new URL('data/composition.ttf', import.meta.url),
+    );
+    let names = (text) => font.layout(text).glyphs.map((g) => g.name);
+
+    it('composes diacritics in a Devanagari run', function () {
+      assert.deepEqual(names('\u0915 o\u0301'), ['uni0915', 'space', 'oacute']);
+    });
+
+    it('composes diacritics in a Balinese run', function () {
+      assert.deepEqual(names('\u1b13 o\u0301'), ['uni1B13', 'space', 'oacute']);
+    });
+
+    it('forms fractions in a Devanagari run', function () {
+      assert.deepEqual(names('\u0915\u0967\u2044\u0968'), [
+        'uni0915',
+        'uni0967.numr',
+        'fraction',
+        'uni0968.dnom',
+      ]);
+    });
+  });
+
+  describe('normalization in Indic and USE runs', function () {
+    // indic-normalization.ttf has a glyph for every character here, and no
+    // features that would join them again. The results are HarfBuzz's.
+    let font = fontkit.openSync(
+      new URL('data/indic-normalization.ttf', import.meta.url),
+    );
+    let shape = (...codePoints) =>
+      font
+        .layout(String.fromCodePoint(...codePoints))
+        .glyphs.map((g) => g.name.replace('uni', ''))
+        .join(' ');
+
+    it('shapes both spellings of a letter the same', function () {
+      assert.equal(shape(0x95f), '092F 093C');
+      assert.equal(shape(0x92f, 0x93c), '092F 093C');
+      assert.equal(shape(0x95f, 0x902), '092F 093C 0902');
+      assert.equal(shape(0xa33), '0A32 0A3C');
+    });
+
+    it('keeps letters that HarfBuzz does not decompose', function () {
+      assert.equal(shape(0x931, 0x902), '0931 0902');
+      assert.equal(shape(0x9dc), '09DC');
+      assert.equal(shape(0x9dc, 0x982), '09DC 0982');
+      assert.equal(shape(0x9dd, 0x982), '09DD 0982');
+      assert.equal(shape(0xb94, 0xb82), '0B94 0B82');
+    });
+
+    it('composes Bengali yya', function () {
+      assert.equal(shape(0x9af, 0x9bc), '09DF');
+      assert.equal(shape(0x9df, 0x982), '09DF 0982');
+    });
+
+    it('normalizes lone characters in the Universal shaper', function () {
+      assert.equal(shape(0x1b13, 0x2126), '1B13 03A9');
+    });
+
+    it('keeps lone characters in the default shaper', function () {
+      assert.equal(shape(0x212b), '212B');
+    });
+  });
+
   describe('default ignorables', function () {
     let font = fontkit.openSync(
       new URL('data/FiraSans/FiraSans-Regular.ttf', import.meta.url),

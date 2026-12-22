@@ -6,6 +6,7 @@
 - Keep the rest of the name table when a record uses an unknown platformID, such as the custom platform 4, instead of discarding every name.
 - Fix a crash when drawing a COLR layer that is a composite glyph, as in the Twemoji and OpenMoji fonts built with nanoemoji, and the empty layers it left in color glyphs drawn after it.
 - Return a WOFF2 glyph that is already loaded from `_getBaseGlyph`, so the layers of a WOFF2 COLR glyph no longer lose their glyph the second time they are read.
+- Compose canonical equivalents and form automatic fractions in Indic and USE runs too, like HarfBuzz, so `o` followed by U+0301 in a Devanagari run uses the font's `oacute`, and U+095F य़ shapes the same as U+092F U+093C.
 
 ### [3.1.1] - 15-12-2026
 
