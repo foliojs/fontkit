@@ -79,6 +79,22 @@ export class UniversalShaper extends DefaultShaper {
   ];
 
   static zeroMarkWidths = 'BEFORE_GPOS';
+  // HarfBuzz clears the syllables before the topographical features
+  static perSyllableFeatures = new Set([
+    'locl',
+    'ccmp',
+    'nukt',
+    'akhn',
+    'rphf',
+    'pref',
+    'rkrf',
+    'abvf',
+    'blwf',
+    'half',
+    'pstf',
+    'vatu',
+    'cjct',
+  ]);
   static planFeatures(plan) {
     plan.addStage(setupSyllables);
 

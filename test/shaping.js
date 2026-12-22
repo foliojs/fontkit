@@ -1576,6 +1576,25 @@ describe('shaping', function () {
         );
       });
 
+      describe('syllables', function () {
+        // per-syllable.ttf was built with fontTools from this feature file,
+        // and the expected result is HarfBuzz's:
+        //
+        //   feature pres {
+        //     sub iMatra' ka ya by iMatra.alt;
+        //   } pres;
+        //
+        //   feature calt {
+        //     sub ya' ka by ya.alt;
+        //   } calt;
+        test(
+          'should match pres only within a syllable, and calt across syllables',
+          'per-syllable.ttf',
+          'कियक',
+          '4+300|1+600|3+700|1+600',
+        );
+      });
+
       describe('misc', function () {
         test(
           'HB-DEVA-misc-1',

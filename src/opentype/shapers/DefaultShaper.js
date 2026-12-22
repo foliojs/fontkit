@@ -14,6 +14,9 @@ const DIRECTIONAL_FEATURES = {
 export class DefaultShaper {
   static scripts = ['latn', 'DFLT'];
   static zeroMarkWidths = 'AFTER_GPOS';
+  // GSUB features whose lookups match only within a syllable, like
+  // HarfBuzz's F_PER_SYLLABLE
+  static perSyllableFeatures = new Set();
   static plan(plan, glyphs, features) {
     // Plan the features we want to apply
     this.planPreprocessing(plan);

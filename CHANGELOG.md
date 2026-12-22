@@ -6,6 +6,7 @@
 - Keep the rest of the name table when a record uses an unknown platformID, such as the custom platform 4, instead of discarding every name.
 - Fix a crash when drawing a COLR layer that is a composite glyph, as in the Twemoji and OpenMoji fonts built with nanoemoji, and the empty layers it left in color glyphs drawn after it.
 - Return a WOFF2 glyph that is already loaded from `_getBaseGlyph`, so the layers of a WOFF2 COLR glyph no longer lose their glyph the second time they are read.
+- Match the basic and presentation features of the Indic, Khmer, Myanmar and Universal shapers only within a syllable, like HarfBuzz, so their contexts no longer reach into the next syllable, as in क्षत्रिय, which got the wrong i-matra in Circular Devanagari
 
 ### [3.1.1] - 15-12-2026
 

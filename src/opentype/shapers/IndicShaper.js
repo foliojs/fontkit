@@ -51,6 +51,29 @@ export class IndicShaper extends DefaultShaper {
   ];
 
   static zeroMarkWidths = 'NONE';
+  // Not the common features, such as calt and clig, applied with pres
+  static perSyllableFeatures = new Set([
+    'locl',
+    'ccmp',
+    'nukt',
+    'akhn',
+    'rphf',
+    'rkrf',
+    'pref',
+    'blwf',
+    'abvf',
+    'half',
+    'pstf',
+    'vatu',
+    'cjct',
+    'cfar',
+    'init',
+    'pres',
+    'abvs',
+    'blws',
+    'psts',
+    'haln',
+  ]);
   static planFeatures(plan) {
     plan.addStage(setupSyllables);
 
