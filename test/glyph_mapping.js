@@ -396,11 +396,14 @@ describe('character to glyph mapping', function () {
       );
     });
 
-    it('should not break if can’t enable fractions when using fraction slash', function () {
-      let { glyphs } = font.layout('a⁄b ⁄ 1⁄ ⁄2');
+    it('should only enable fractions with digits on both sides of fraction slash', function () {
+      let { glyphs } = font.layout('a⁄b ⁄ 1⁄ ⁄2 a⁄2 1⁄b');
       return assert.deepEqual(
         glyphs.map((g) => g.id),
-        [28, 1724, 29, 1, 1724, 1, 1617, 1724, 1, 1724, 1604],
+        [
+          28, 1724, 29, 1, 1724, 1, 1088, 1724, 1, 1724, 1089, 1, 28, 1724,
+          1089, 1, 1088, 1724, 29,
+        ],
       );
     });
   });
