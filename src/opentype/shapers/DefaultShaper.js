@@ -59,23 +59,21 @@ export class DefaultShaper {
         // fraction slash
         let start = i;
         let end = i + 1;
+        while (start > 0 && isDigit(glyphs[start - 1].codePoints[0])) start--;
+        while (end < glyphs.length && isDigit(glyphs[end].codePoints[0])) end++;
 
-        // Apply numerator
-        while (start > 0 && isDigit(glyphs[start - 1].codePoints[0])) {
-          glyphs[start - 1].features.numr = true;
-          glyphs[start - 1].features.frac = true;
-          start--;
+        // Like HarfBuzz, only form a fraction with digits on both sides.
+        if (start === i || end === i + 1) continue;
+
+        for (let j = start; j < i; j++) {
+          glyphs[j].features.numr = true;
+          glyphs[j].features.frac = true;
         }
-
-        // Apply denominator
-        while (end < glyphs.length && isDigit(glyphs[end].codePoints[0])) {
-          glyphs[end].features.dnom = true;
-          glyphs[end].features.frac = true;
-          end++;
-        }
-
-        // Apply fraction slash
         glyph.features.frac = true;
+        for (let j = i + 1; j < end; j++) {
+          glyphs[j].features.dnom = true;
+          glyphs[j].features.frac = true;
+        }
         i = end - 1;
       }
     }
