@@ -14,6 +14,9 @@ const DIRECTIONAL_FEATURES = {
 export class DefaultShaper {
   static scripts = ['latn', 'DFLT'];
   static zeroMarkWidths = 'AFTER_GPOS';
+  // Keep a character that the font has a glyph for when no mark follows it,
+  // instead of normalizing it:
+  static keepsLoneCharacters = true;
   static plan(plan, glyphs, features) {
     // Plan the features we want to apply
     this.planPreprocessing(plan);
@@ -41,6 +44,19 @@ export class DefaultShaper {
   static planPostprocessing(plan, userFeatures) {
     plan.add([...COMMON_FEATURES, ...HORIZONTAL_FEATURES]);
     plan.setFeatureOverrides(userFeatures);
+  }
+
+  // @overridable
+  static decompose(codePoint) {
+    return toCodePoints(String.fromCodePoint(codePoint).normalize('NFD'));
+  }
+
+  // @overridable
+  static compose(first, second) {
+    let composed = toCodePoints(
+      String.fromCodePoint(first, second).normalize('NFC'),
+    );
+    return composed.length === 1 ? composed[0] : null;
   }
 
   // @overridable
@@ -124,20 +140,22 @@ function composeGlyphs(shaper, font, glyphs) {
 function composeCodePoints(shaper, font, codePoints) {
   // A supported singleton should retain its glyph, including characters
   // excluded from canonical composition whose NFC spelling is different.
-  if (codePoints.length === 1 && font.hasGlyphForCodePoint(codePoints[0])) {
+  if (
+    shaper.keepsLoneCharacters &&
+    codePoints.length === 1 &&
+    font.hasGlyphForCodePoint(codePoints[0])
+  ) {
     return codePoints;
   }
 
   let hasGlyph = (part) => font.hasGlyphForCodePoint(part.codePoint);
   let decomposed = [];
   for (let cp of codePoints) {
-    let parts = Array.from(String.fromCodePoint(cp).normalize('NFD'), (c) =>
-      normalizationChar(c.codePointAt(0)),
-    );
+    let parts = shaper.decompose(cp).map(normalizationChar);
     if (!parts.every(hasGlyph)) {
       // Some fonts only provide a partial composition (e.g. ccedilla but
       // no separate cedilla). Do not introduce missing glyphs by decomposing.
-      parts = recompose(font, parts);
+      parts = recompose(shaper, font, parts);
       if (!parts.every(hasGlyph)) parts = [normalizationChar(cp)];
     }
     decomposed.push(...parts);
@@ -161,10 +179,14 @@ function composeCodePoints(shaper, font, codePoints) {
     }
   }
 
-  return recompose(font, decomposed).map((part) => part.codePoint);
+  return recompose(shaper, font, decomposed).map((part) => part.codePoint);
 }
 
-function recompose(font, characters) {
+function toCodePoints(string) {
+  return Array.from(string, (char) => char.codePointAt(0));
+}
+
+function recompose(shaper, font, characters) {
   let result = [];
   let starter = 0;
   let lastClass = 0;
@@ -175,14 +197,9 @@ function recompose(font, characters) {
       isMark(codePoint) &&
       (lastClass === 0 || lastClass < combiningClass)
     ) {
-      let composite = Array.from(
-        String.fromCodePoint(result[starter].codePoint, codePoint).normalize(
-          'NFC',
-        ),
-        (c) => c.codePointAt(0),
-      );
-      if (composite.length === 1 && font.hasGlyphForCodePoint(composite[0])) {
-        result[starter].codePoint = composite[0];
+      let composite = shaper.compose(result[starter].codePoint, codePoint);
+      if (composite && font.hasGlyphForCodePoint(composite)) {
+        result[starter].codePoint = composite;
         continue;
       }
     }
