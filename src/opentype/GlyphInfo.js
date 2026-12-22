@@ -1,5 +1,6 @@
-import { isMark } from 'unicode-properties';
+import { getCategory } from 'unicode-properties';
 import OTProcessor from './OTProcessor';
+import { isDefaultIgnorable } from '../utils';
 
 export default class GlyphInfo {
   constructor(font, id, codePoints = [], features) {
@@ -46,7 +47,13 @@ export default class GlyphInfo {
         ? OTProcessor.prototype.getClassID(id, GDEF.markAttachClassDef)
         : 0;
     } else {
-      this.isMark = this.codePoints.length > 0 && this.codePoints.every(isMark);
+      // Like HarfBuzz, only make non-spacing marks into marks, and never
+      // default ignorables such as the combining grapheme joiner:
+      this.isMark =
+        this.codePoints.length > 0 &&
+        this.codePoints.every(
+          (cp) => getCategory(cp) === 'Mn' && !isDefaultIgnorable(cp),
+        );
       this.isBase = !this.isMark;
       this.isLigature = this.codePoints.length > 1;
       this.markAttachmentType = 0;

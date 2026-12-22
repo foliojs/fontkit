@@ -3580,6 +3580,38 @@ describe('shaping', function () {
     );
   });
 
+  describe('glyph classes synthesized without GDEF', function () {
+    // Like HarfBuzz, only non-spacing marks that aren't default ignorable are
+    // marks, so the others keep their advances:
+    let font = fontkit.openSync(
+      new URL('data/mark-classes.ttf', import.meta.url),
+    );
+    let layout = (text) => {
+      let { glyphs, positions } = font.layout(text);
+      return glyphs.map((g, i) => `${g.name}+${positions[i].xAdvance}`);
+    };
+
+    it('makes non-spacing marks marks', function () {
+      assert.deepEqual(layout('O\u0301'), ['O+700', 'acutecomb+0']);
+    });
+
+    it('keeps enclosing marks as bases', function () {
+      assert.deepEqual(layout('O\u20dd'), ['O+700', 'uni20DD+820']);
+    });
+
+    it('keeps spacing marks as bases', function () {
+      assert.deepEqual(layout('O\u{1d165}'), ['O+700', 'u1D165+300']);
+    });
+
+    it('keeps a combining grapheme joiner as a base', function () {
+      assert.deepEqual(layout('O\u034fO'), [
+        'O+700',
+        'uni034F.alt+400',
+        'O+700',
+      ]);
+    });
+  });
+
   describe('default ignorables', function () {
     let font = fontkit.openSync(
       new URL('data/FiraSans/FiraSans-Regular.ttf', import.meta.url),
