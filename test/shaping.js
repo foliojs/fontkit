@@ -3591,6 +3591,11 @@ describe('shaping', function () {
       assert.deepEqual(names('A\u00adB'), ['A', 'space', 'B']);
     });
 
+    it('keeps the code point of a hidden soft hyphen', function () {
+      let { glyphs } = font.layout('A\u00adB');
+      assert.deepEqual(glyphs[1].codePoints, [0xad]);
+    });
+
     it('keeps a soft hyphen substituted by GSUB', function () {
       // As in HarfBuzz, `case` replaces it with a visible form:
       assert.deepEqual(names('A\u00adB', ['case']), ['A', 'uni00AD.case', 'B']);
