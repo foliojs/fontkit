@@ -37,11 +37,13 @@ export default class COLRGlyph extends Glyph {
     let cpal = this._font.CPAL;
     let colr = this._font.COLR;
     let low = 0;
-    let high = colr.baseGlyphRecord.length - 1;
+    // Version 1 fonts can have only paint records, which aren't supported:
+    let baseGlyphs = colr.baseGlyphRecord ?? [];
+    let high = baseGlyphs.length - 1;
 
     while (low <= high) {
       let mid = (low + high) >> 1;
-      var rec = colr.baseGlyphRecord[mid];
+      var rec = baseGlyphs[mid];
 
       if (this.id < rec.gid) {
         high = mid - 1;
