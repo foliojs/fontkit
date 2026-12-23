@@ -20,7 +20,7 @@ export default class CFFSubset extends Subset {
     for (let gid of this.glyphs) {
       this.charstrings.push(this.cff.getCharString(gid));
 
-      let glyph = this.font.getGlyph(gid);
+      let glyph = this.font._getBaseGlyph(gid);
       let path = glyph.path; // this causes the glyph to be parsed
 
       for (let subr in glyph._usedGsubrs) {
@@ -71,7 +71,7 @@ export default class CFFSubset extends Subset {
       used_fds[fd] = true;
       topDict.FDSelect.fds.push(fd_select[fd]);
 
-      let glyph = this.font.getGlyph(gid);
+      let glyph = this.font._getBaseGlyph(gid);
       let path = glyph.path; // this causes the glyph to be parsed
       for (let subr in glyph._usedSubrs) {
         used_subrs[fd_select[fd]][subr] = true;
@@ -96,7 +96,7 @@ export default class CFFSubset extends Subset {
   createCIDFontdict(topDict) {
     let used_subrs = {};
     for (let gid of this.glyphs) {
-      let glyph = this.font.getGlyph(gid);
+      let glyph = this.font._getBaseGlyph(gid);
       let path = glyph.path; // this causes the glyph to be parsed
 
       for (let subr in glyph._usedSubrs) {

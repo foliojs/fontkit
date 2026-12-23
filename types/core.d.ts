@@ -220,8 +220,8 @@ export interface GlyphPosition {
  * on the font format, but they all inherit from this class.
  */
 export interface Glyph {
-  /** The glyph's outline or color format */
-  type: 'TTF' | 'CFF' | 'WOFF2' | 'SBIX' | 'COLR';
+  /** The glyph's outline or color format, undefined in fonts with only bitmaps */
+  type?: 'TTF' | 'CFF' | 'WOFF2' | 'SBIX' | 'COLR';
 
   /** the glyph id in the font */
   id: number;
