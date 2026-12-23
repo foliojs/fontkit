@@ -288,6 +288,38 @@ describe('variations', function () {
       assert.equal(glyph.advanceWidth, 586);
       assert.equal(glyph.advanceHeight, 990);
     });
+
+    it('varies the vertical advance by the phantom points with HVAR but no VVAR', function () {
+      // The same font with an HVAR table but no VVAR. Like HarfBuzz, fontkit
+      // takes the horizontal advances from HVAR and the vertical ones from
+      // the phantom points, which give C 990 and its acute, caron and
+      // cedilla 1022, 1004 and 974 at wght 900:
+      let font = fontkit
+        .openSync(
+          new URL('data/PhantomTest/PhantomTest-HVAR-VF.ttf', import.meta.url),
+        )
+        .getVariation({ wght: 900 });
+      let glyph = font.getGlyph(1);
+      assert.equal(glyph.advanceWidth, 586);
+      assert.equal(glyph.advanceHeight, 990);
+      assert.deepEqual(
+        [5, 6, 7].map((id) => font.getGlyph(id).advanceHeight),
+        [1022, 1004, 974],
+      );
+    });
+
+    it('keeps the vertical advances of a font with HVAR but no vmtx', function () {
+      // TestGVARFour.ttf has no vmtx, so like HarfBuzz, fontkit keeps its
+      // vertical advances, though gvar moves the top phantom points of I and
+      // O at wght 0:
+      let font = fontkit
+        .openSync(new URL('data/fonttest/TestGVARFour.ttf', import.meta.url))
+        .getVariation({ wght: 0 });
+      assert.deepEqual(
+        font.glyphsForString('IO').map((glyph) => glyph.advanceHeight),
+        [1253, 1253],
+      );
+    });
   });
 
   describe('delta rounding', function () {
