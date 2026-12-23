@@ -140,7 +140,7 @@ export class WOFF2Font extends TTFFont {
   // Override this method to get a glyph and return our
   // custom subclass if there is a glyf table.
   _getBaseGlyph(glyph) {
-    if (!this._glyphs[glyph]) {
+    if (!this._baseGlyphs[glyph]) {
       if (
         this.directory.tables.glyf &&
         this.directory.tables.glyf.transformed
@@ -148,13 +148,13 @@ export class WOFF2Font extends TTFFont {
         if (!this._transformedGlyphs) {
           this._transformGlyfTable();
         }
-        return (this._glyphs[glyph] = new WOFF2Glyph(glyph, [], this));
+        this._baseGlyphs[glyph] = new WOFF2Glyph(glyph, [], this);
       } else {
         return super._getBaseGlyph(glyph);
       }
     }
 
-    return this._glyphs[glyph];
+    return this._baseGlyphs[glyph];
   }
 
   _transformGlyfTable() {
