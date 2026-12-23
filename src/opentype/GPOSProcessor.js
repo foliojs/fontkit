@@ -70,6 +70,11 @@ export default class GPOSProcessor extends OTProcessor {
               if (pair.secondGlyph === nextGlyph.id) {
                 this.applyPositionValue(0, pair.value1);
                 this.applyPositionValue(1, pair.value2);
+                // If valueFormat2 is not 0, the second glyph is adjusted too,
+                // so the next lookup starts after it.
+                if (Object.values(table.valueFormat2).some(Boolean)) {
+                  this.glyphIterator.next();
+                }
                 return true;
               }
             }
@@ -89,6 +94,11 @@ export default class GPOSProcessor extends OTProcessor {
             var pair = table.classRecords.get(class1).get(class2);
             this.applyPositionValue(0, pair.value1);
             this.applyPositionValue(1, pair.value2);
+            // If valueFormat2 is not 0, the second glyph is adjusted too,
+            // so the next lookup starts after it.
+            if (Object.values(table.valueFormat2).some(Boolean)) {
+              this.glyphIterator.next();
+            }
             return true;
         }
       }
