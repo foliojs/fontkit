@@ -192,6 +192,30 @@ describe('font subsetting', function () {
           [-1, 102, 102, 202],
         );
       });
+
+      it('should move the varied glyphs by their left phantom points', function () {
+        // FreeType draws a and b of left-phantom-variations.ttf at wght 800
+        // from x = 49 and x = 170, so the subset puts them there
+        let font = fontkit
+          .openSync(
+            new URL('data/left-phantom-variations.ttf', import.meta.url),
+          )
+          .getVariation({ wght: 800 });
+        let subset = font.createSubset();
+        for (let glyph of font.glyphsForString('ab')) {
+          subset.includeGlyph(glyph);
+        }
+
+        let f = fontkit.create(subset.encode());
+        assert.deepEqual(
+          [1, 2].map((id) => f.getGlyph(id).path.toSVG()),
+          ['M49 0L49 500L349 500L349 0Z', 'M170 300L170 400L270 400L270 300Z'],
+        );
+        assert.deepEqual(
+          [1, 2].map((id) => f.hmtx.metrics.get(id).bearing),
+          [49, 170],
+        );
+      });
     });
 
     it('should subset the outlines of a COLR font', function () {

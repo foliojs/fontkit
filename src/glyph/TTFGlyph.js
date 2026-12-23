@@ -338,7 +338,7 @@ export default class TTFGlyph extends Glyph {
   }
 
   // Decodes font data, resolves composite glyphs, and returns an array of contours
-  _getContours() {
+  _getContours(isComponent = false) {
     let glyph = this._decode();
     if (!glyph) {
       return [];
@@ -351,7 +351,7 @@ export default class TTFGlyph extends Glyph {
       for (let component of glyph.components) {
         let contours = this._font
           ._getBaseGlyph(component.glyphID)
-          ._getContours();
+          ._getContours(true);
         for (let i = 0; i < contours.length; i++) {
           let contour = contours[i];
           for (let j = 0; j < contour.length; j++) {
@@ -380,6 +380,17 @@ export default class TTFGlyph extends Glyph {
       this._metrics.advanceHeight = Math.round(top.y - bottom.y);
       this._metrics.leftBearing = Math.round(glyph.xMin - left.x);
       this._metrics.topBearing = Math.round(top.y - glyph.yMax);
+    }
+
+    // The left phantom point is the glyph's origin, so like FreeType and
+    // HarfBuzz, move a varied outline by it, rounded like the points. The
+    // components of a composite move with the composite.
+    let shift = glyph.phantomPoints ? Math.round(glyph.phantomPoints[0].x) : 0;
+    if (shift && !isComponent) {
+      points = points.map(
+        (point) =>
+          new Point(point.onCurve, point.endContour, point.x - shift, point.y),
+      );
     }
 
     let contours = [];
