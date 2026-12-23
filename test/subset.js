@@ -217,6 +217,20 @@ describe('font subsetting', function () {
         );
       });
     });
+
+    it('should subset the outlines of a COLR font', function () {
+      let font = fontkit.openSync(
+        new URL('data/colr-composite.ttf', import.meta.url),
+      );
+      let [square, moved] = font.layout('💘').glyphs[0].layers;
+      let subset = font.createSubset();
+      let ids = [square, moved].map(({ glyph }) => subset.includeGlyph(glyph));
+      let subsetFont = fontkit.create(subset.encode());
+      assert.deepEqual(
+        ids.map((id) => subsetFont.getGlyph(id).path.toSVG()),
+        ['M0 0L0 200L200 200L200 0Z', 'M100 50L100 250L300 250L300 50Z'],
+      );
+    });
   });
 
   describe('CFF subsetting', function () {
