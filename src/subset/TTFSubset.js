@@ -9,7 +9,7 @@ export default class TTFSubset extends Subset {
   }
 
   _addGlyph(gid) {
-    let glyph = this.font.getGlyph(gid);
+    let glyph = this.font._getBaseGlyph(gid);
     let glyf = glyph._decode();
 
     // get the offset to the glyph from the loca table
