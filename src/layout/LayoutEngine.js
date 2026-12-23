@@ -1,5 +1,6 @@
 import KernProcessor from './KernProcessor';
 import UnicodeLayoutEngine from './UnicodeLayoutEngine';
+import { getMirror, getMirroredGlyph } from './BidiMirroring';
 import GlyphRun from './GlyphRun';
 import GlyphPosition from './GlyphPosition';
 import * as Script from './Script';
@@ -60,9 +61,19 @@ export default class LayoutEngine {
       return glyphRun;
     }
 
+    // Like HarfBuzz, use the mirrored characters of brackets and the like in
+    // right-to-left text when the font has glyphs for them.
+    let mirrors = null;
+    if (glyphRun.direction === 'rtl') {
+      mirrors = glyphRun.glyphs.map((glyph) => getMirror(this.font, glyph));
+      glyphRun.glyphs = glyphRun.glyphs.map((glyph, i) =>
+        mirrors[i] ? getMirroredGlyph(this.font, glyph, mirrors[i]) : glyph,
+      );
+    }
+
     // Setup the advanced layout engine
     if (this.engine && this.engine.setup) {
-      this.engine.setup(glyphRun);
+      this.engine.setup(glyphRun, mirrors);
     }
 
     // Substitute and position the glyphs

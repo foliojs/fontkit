@@ -26,7 +26,7 @@ export default class OTLayoutEngine {
     }
   }
 
-  setup(glyphRun) {
+  setup(glyphRun, mirrors) {
     // All shaping stages, including GSUB and GPOS, share one lookup budget.
     let budget = {
       ops: Math.max(glyphRun.glyphs.length * MAX_OPS_FACTOR, MAX_OPS_MIN),
@@ -34,9 +34,20 @@ export default class OTLayoutEngine {
     };
     // Map glyphs to GlyphInfo objects so data can be passed between
     // GSUB and GPOS without mutating the real (shared) Glyph objects.
-    this.glyphInfos = glyphRun.glyphs.map(
-      (glyph) => new GlyphInfo(this.font, glyph.id, [...glyph.codePoints]),
-    );
+    // Like HarfBuzz, apply rtlm only to the glyphs that were not mirrored.
+    this.glyphInfos = glyphRun.glyphs.map((glyph, i) => {
+      let glyphInfo = new GlyphInfo(
+        this.font,
+        glyph.id,
+        [...glyph.codePoints],
+        mirrors && !mirrors[i] ? ['rtlm'] : [],
+      );
+      if (mirrors) {
+        glyphInfo.mirror = mirrors[i];
+      }
+
+      return glyphInfo;
+    });
 
     // Select a script based on what is available in GSUB/GPOS.
     let script = null;
