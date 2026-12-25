@@ -19,6 +19,7 @@ export default class AATLayoutEngine {
     this.morxProcessor.process(
       glyphRun.glyphs,
       AATFeatureMap.mapOTToAAT(glyphRun.features),
+      glyphRun.direction,
     );
   }
 

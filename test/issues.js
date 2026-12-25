@@ -834,4 +834,144 @@ describe('issues', function () {
       );
     });
   });
+
+  describe('#176 - morx logical and reverse processing order', function () {
+    // MORX-37 to MORX-40 from Unicode text-rendering-tests test the four
+    // combinations of the Logical (bit 28) and Backwards (bit 30) coverage
+    // flags on both LTR ("AB", "BA") and RTL ("אב", "בא") text.
+    let cases = [
+      [
+        'layout order (MORX-37)',
+        'TestMORXThirtyseven.ttf',
+        {
+          AB: 'A.alt B.alt',
+          BA: 'B A',
+          אב: 'uni05D1 uni05D0',
+          בא: 'uni05D0.alt uni05D1.alt',
+        },
+      ],
+      [
+        'logical order (MORX-38)',
+        'TestMORXThirtyeight.ttf',
+        {
+          AB: 'A.alt B.alt',
+          BA: 'B A',
+          אב: 'uni05D1.alt uni05D0.alt',
+          בא: 'uni05D0 uni05D1',
+        },
+      ],
+      [
+        'reverse layout order (MORX-39)',
+        'TestMORXThirtynine.ttf',
+        {
+          AB: 'A B',
+          BA: 'B.alt A.alt',
+          אב: 'uni05D1.alt uni05D0.alt',
+          בא: 'uni05D0 uni05D1',
+        },
+      ],
+      [
+        'reverse logical order (MORX-40)',
+        'TestMORXForty.ttf',
+        {
+          AB: 'A B',
+          BA: 'B.alt A.alt',
+          אב: 'uni05D1 uni05D0',
+          בא: 'uni05D0.alt uni05D1.alt',
+        },
+      ],
+    ];
+
+    for (let [label, file, expected] of cases) {
+      it(`should process contextual substitutions in ${label}`, function () {
+        let font = fontkit.openSync(
+          new URL(`data/fonttest/${file}`, import.meta.url),
+        );
+        for (let [text, names] of Object.entries(expected)) {
+          assert.equal(
+            font
+              .layout(text)
+              .glyphs.map((glyph) => glyph.name)
+              .join(' '),
+            names,
+            text,
+          );
+        }
+      });
+    }
+
+    it('should process logical-order ligatures in right-to-left runs', function () {
+      let font = fontkit.openSync(
+        new URL('data/fonttest/TestMORXFourtyone.ttf', import.meta.url),
+      );
+      font.morx.chains[0].subtables[0].coverage = 0x300000; // Logical | AllDirections
+
+      let run = font.layout('abc', [], undefined, undefined, 'rtl');
+      assert.deepEqual(
+        run.glyphs.map((glyph) => glyph.name),
+        ['b_c', 'a'],
+      );
+      assert.deepEqual(run.glyphs[0].codePoints, [0x62, 0x63]);
+      assert.deepEqual(run.glyphs[1].codePoints, [0x61]);
+    });
+
+    it('should process rearrangements in logical and reverse orders', function () {
+      let openWithCoverage = (coverage) => {
+        let font = fontkit.openSync(
+          new URL('data/fonttest/TestMORXTen.ttf', import.meta.url),
+        );
+        font.morx.chains[0].subtables[0].coverage = coverage;
+        return font;
+      };
+      let layout = (font, text, direction) =>
+        font
+          .layout(text, [], undefined, undefined, direction)
+          .glyphs.map((glyph) => glyph.name)
+          .join('');
+
+      // Logical order on RTL ABABAB: logical ABABAB -> ABABBA, visually ABBABA.
+      assert.equal(
+        layout(openWithCoverage(0x300000), 'ABABAB', 'rtl'),
+        'ABBABA',
+      );
+      // Reverse layout order on LTR BABABA: reversed ABABAB -> ABABBA, back to ABBABA.
+      assert.equal(
+        layout(openWithCoverage(0x600000), 'BABABA', 'ltr'),
+        'ABBABA',
+      );
+      // Reverse logical order on RTL BABABA: visual ABABAB -> ABABBA.
+      assert.equal(
+        layout(openWithCoverage(0x700000), 'BABABA', 'rtl'),
+        'ABABBA',
+      );
+    });
+
+    it('should process insertions in logical and reverse orders like HarfBuzz', function () {
+      let openWithCoverage = (coverage) => {
+        let font = fontkit.openSync(
+          new URL('data/fonttest/TestMORXThirtytwo.ttf', import.meta.url),
+        );
+        font.morx.chains[0].subtables[0].coverage = coverage;
+        return font;
+      };
+      let layout = (font, text, direction) =>
+        font
+          .layout(text, [], undefined, undefined, direction)
+          .glyphs.map((glyph) => glyph.name)
+          .join(' ');
+
+      assert.equal(
+        layout(openWithCoverage(0x300000), 'XAY', 'rtl'),
+        'Y A X S N I',
+      );
+      assert.equal(
+        layout(openWithCoverage(0x600000), 'XBY', 'ltr'),
+        'X B S N I Y',
+      );
+      assert.equal(
+        layout(openWithCoverage(0x700000), 'XAY', 'rtl'),
+        'I N S Y A X',
+      );
+    });
+  });
 });
