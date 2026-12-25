@@ -25,6 +25,7 @@ const OFFSET_MASK = 0x3fffffff;
 const VERTICAL_ONLY = 0x800000;
 const REVERSE_DIRECTION = 0x400000;
 const HORIZONTAL_AND_VERTICAL = 0x200000;
+const LOGICAL_ORDER = 0x100000;
 
 // glyph insertion flags
 const CURRENT_IS_KASHIDA_LIKE = 0x2000;
@@ -60,7 +61,8 @@ export default class AATMorxProcessor {
 
   // Processes an array of glyphs and applies the specified features
   // Features should be in the form of {featureType:{featureSetting:boolean}}
-  process(glyphs, features = {}) {
+  process(glyphs, features = {}, direction = 'ltr') {
+    this.direction = direction;
     this.limits = {
       ops: Math.max(glyphs.length * MAX_OPS_FACTOR, MAX_OPS_MIN),
       len: Math.max(glyphs.length * MAX_LEN_FACTOR, MAX_LEN_MIN),
@@ -111,11 +113,22 @@ export default class AATMorxProcessor {
       return;
     }
 
-    let reverse = !!(this.subtable.coverage & REVERSE_DIRECTION);
+    let backwards = !!(this.subtable.coverage & REVERSE_DIRECTION);
+    let logical = !!(this.subtable.coverage & LOGICAL_ORDER);
+    // Glyphs arrive in visual (layout) order. Flip the array for subtables
+    // whose processing order runs right-to-left, and flip it back after, so
+    // every subtable type runs forward over its glyphs like HarfBuzz (#176).
+    let reverse = logical
+      ? backwards !== (this.direction === 'rtl')
+      : backwards;
+
+    if (reverse) {
+      this.glyphs.reverse();
+    }
 
     this.ligatureStack = [];
     // Without SetMark, the first glyph processed is the marked one
-    this.markedGlyph = reverse ? glyphs.length - 1 : 0;
+    this.markedGlyph = 0;
     this.firstGlyph = null;
     this.lastGlyph = null;
     this.markedIndex = 0;
@@ -124,7 +137,13 @@ export default class AATMorxProcessor {
     let stateMachine = this.getStateMachine(subtable);
     let process = this.getProcessor();
 
-    return stateMachine.process(this.glyphs, reverse, process, this.limits);
+    stateMachine.process(this.glyphs, false, process, this.limits);
+
+    if (reverse) {
+      this.glyphs.reverse();
+    }
+
+    return this.glyphs;
   }
 
   getStateMachine(subtable) {
@@ -340,7 +359,6 @@ export default class AATMorxProcessor {
       return;
     }
 
-    let reverse = !!(this.subtable.coverage & REVERSE_DIRECTION);
     let markLocation = index;
 
     if (entry.markedInsertIndex !== 0xffff) {
@@ -353,7 +371,7 @@ export default class AATMorxProcessor {
         isBefore,
       );
 
-      if (position !== -1 && (!reverse || position <= index)) {
+      if (position !== -1) {
         index += count;
       }
     }
@@ -373,9 +391,8 @@ export default class AATMorxProcessor {
       );
 
       // Skip the inserted glyphs unless DontAdvance is set, so that they are
-      // not processed again. When processing in reverse, the next glyph
-      // is already past them.
-      if (position !== -1 && !reverse && !(entry.flags & DONT_ADVANCE)) {
+      // not processed again.
+      if (position !== -1 && !(entry.flags & DONT_ADVANCE)) {
         index += count;
       }
     }
