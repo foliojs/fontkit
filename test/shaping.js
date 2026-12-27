@@ -55,6 +55,15 @@ describe('shaping', function () {
   });
 
   describe('lookup application', function () {
+    // Without the right-to-left flag the first glyph stays on the baseline
+    // and the one that joins it moves
+    test(
+      'should move the later glyph of a left to right cursive join',
+      'cursive-ltr.ttf',
+      'abab',
+      '1+500|2@0,-200+600|1+500|2@0,-200+600',
+    );
+
     // lookup-continuation.ttf was built with fontTools from this feature file,
     // and the expected results are HarfBuzz's:
     //
