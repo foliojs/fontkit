@@ -242,7 +242,7 @@ export class TTFFont {
    * @type {number}
    */
   get italicAngle() {
-    return this.post.italicAngle;
+    return this.post?.italicAngle ?? 0;
   }
 
   /**
