@@ -143,8 +143,9 @@ export default class GPOSProcessor extends OTProcessor {
           this.glyphIterator.cur.cursiveAttachment = nextIndex;
           cur.yOffset = entry.y - exit.y;
         } else {
+          // The later glyph is the one that moves, to meet this one's exit
           nextGlyph.cursiveAttachment = this.glyphIterator.index;
-          cur.yOffset = exit.y - entry.y;
+          this.positions[nextIndex].yOffset = exit.y - entry.y;
         }
 
         return true;
