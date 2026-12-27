@@ -55,6 +55,15 @@ describe('shaping', function () {
   });
 
   describe('lookup application', function () {
+    // A nested ligature leaves two glyphs of a match of three, so a record
+    // for the third has nothing to apply to
+    test(
+      'should skip a record for a glyph a nested lookup took away',
+      'lookup-shrunk-context.ttf',
+      'abc',
+      '4+600|3+600',
+    );
+
     // lookup-continuation.ttf was built with fontTools from this feature file,
     // and the expected results are HarfBuzz's:
     //

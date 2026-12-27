@@ -257,11 +257,19 @@ export default class OTProcessor {
     let markFilteringSet = this.glyphIterator.markFilteringSet;
     let glyphIndex = this.glyphIterator.index;
 
-    // Index just past the matched input sequence, moved as the
-    // lookups below insert or delete glyphs
-    let end = this.glyphIterator.peekIndex(inputLength - 1) + 1;
+    // Where each glyph of the matched input sequence is. A record names a
+    // glyph by its place in that sequence, and a lookup that inserts or
+    // deletes glyphs moves the places after it, as in HarfBuzz.
+    let positions = [glyphIndex];
+    for (let i = 1; i < inputLength; i++) {
+      positions.push(this.glyphIterator.peekIndex(1));
+      this.glyphIterator.index = positions[i];
+    }
 
-    for (let lookupRecord of lookupRecords) {
+    // Index just past the matched input sequence
+    let end = positions[positions.length - 1] + 1;
+
+    for (let { sequenceIndex, lookupListIndex } of lookupRecords) {
       // Depth bounds recursive cycles. Charge records and subtable attempts
       // separately so branching lookups cannot multiply the work unchecked.
       if (budget.depth >= MAX_NESTING_LEVEL || budget.ops <= 0) {
@@ -269,13 +277,13 @@ export default class OTProcessor {
       }
       budget.ops--;
 
-      // Reset flags and find glyph index for this lookup record
-      this.glyphIterator.reset(options, glyphIndex, markFilteringSet);
-      this.glyphIterator.increment(lookupRecord.sequenceIndex);
-      let index = this.glyphIterator.index;
+      let index = positions[sequenceIndex];
+      if (index === undefined || index >= this.glyphs.length) {
+        continue;
+      }
 
-      // Get the lookup and setup flags for subtables
-      let lookup = this.table.lookupList.get(lookupRecord.lookupListIndex);
+      // Setup flags for the lookup's subtables
+      let lookup = this.table.lookupList.get(lookupListIndex);
       this.glyphIterator.reset(
         lookup.flags,
         index,
@@ -299,8 +307,41 @@ export default class OTProcessor {
         budget.depth--;
       }
 
+      let delta = this.glyphs.length - length;
+      if (delta === 0) {
+        continue;
+      }
+
       // Like HarfBuzz, never move the end before the glyph this lookup applied to
-      end = Math.max(end + this.glyphs.length - length, index);
+      end += delta;
+      if (end < index) {
+        delta += index - end;
+        end = index;
+      }
+
+      // Glyphs that were inserted follow the one the lookup applied to, and
+      // those that were deleted take the next places with them
+      let next = sequenceIndex + 1;
+      if (delta > 0) {
+        for (let i = 0; i < delta; i++) {
+          positions.splice(next, 0, 0);
+        }
+      } else {
+        delta = Math.max(delta, next - positions.length);
+        positions.splice(next, -delta);
+      }
+
+      next += delta;
+      for (let i = sequenceIndex + 1; i < next; i++) {
+        positions[i] = positions[i - 1] + 1;
+      }
+      for (
+        let i = Math.max(next, sequenceIndex + 1);
+        i < positions.length;
+        i++
+      ) {
+        positions[i] += delta;
+      }
     }
 
     // Continue after the input sequence, so this lookup is not applied
