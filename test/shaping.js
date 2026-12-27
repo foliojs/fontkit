@@ -1875,6 +1875,13 @@ describe('shaping', function () {
     });
 
     describe('shapes Bengali text', function () {
+      // The vowel sign E has another form at the start of a word
+      test(
+        'should apply init at the start of a word only',
+        'NotoSans/NotoSansBengali-Regular.ttf',
+        'দেশ বাংলাদেশ',
+        '446+708|36+1235|47+1386|3+532|41+1221|53+545|5+938|46+1498|53+545|60+708|36+1235|47+1386',
+      );
       test(
         'HB-BENG-1',
         'NotoSans/NotoSansBengali-Regular.ttf',
