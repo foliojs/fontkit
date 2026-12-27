@@ -39,6 +39,10 @@ export interface Font {
   'OS/2': Os2Table;
   /** the font's horizontal header table consisting of information needed to layout fonts with horizontal characters    */
   hhea: HHEA;
+  /** the font header table containing global information about the font */
+  head: HeadTable;
+  /** the PostScript table, undefined if the font has none */
+  post?: PostTable;
   /** the color table containing layer records for color glyphs (optional, present in fonts with color glyphs) */
   COLR?: COLRTable;
   /** the color palette table containing color definitions (optional, present in fonts with color glyphs) */
@@ -480,6 +484,47 @@ export interface HHEA {
   caretOffset: number;
   metricDataFormat: number;
   numberOfMetrics: number;
+}
+
+export interface HeadTable {
+  version: number;
+  revision: number;
+  checkSumAdjustment: number;
+  magicNumber: number;
+  flags: number;
+  unitsPerEm: number;
+  created: number[];
+  modified: number[];
+  xMin: number;
+  yMin: number;
+  xMax: number;
+  yMax: number;
+  macStyle: {
+    bold: boolean;
+    italic: boolean;
+    underline: boolean;
+    outline: boolean;
+    shadow: boolean;
+    condensed: boolean;
+    extended: boolean;
+  };
+  lowestRecPPEM: number;
+  fontDirectionHint: number;
+  indexToLocFormat: number;
+  glyphDataFormat: number;
+}
+
+/** The fields that every version of the `post` table has */
+export interface PostTable {
+  version: number;
+  italicAngle: number;
+  underlinePosition: number;
+  underlineThickness: number;
+  isFixedPitch: number;
+  minMemType42: number;
+  maxMemType42: number;
+  minMemType1: number;
+  maxMemType1: number;
 }
 
 export interface COLRTable {
