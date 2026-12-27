@@ -507,6 +507,15 @@ describe('shaping', function () {
       'ကု',
       '1+1124|2@-5,0+0',
     );
+
+    // A renamed subset of Padauk, whose dist feature widens MEDIAL RA, a mark
+    // without an advance of its own, so the letter after it stands inside it.
+    test(
+      'should apply dist by default',
+      'FontkitBurmeseDistTest/FontkitBurmeseDistTest-Regular.ttf',
+      'ပြည်',
+      '4+172|2+584|1+990|3@-57,0+0',
+    );
   });
 
   describe('hangul shaper', function () {
