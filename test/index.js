@@ -1,5 +1,7 @@
 import * as fontkit from 'fontkit';
 import assert from 'assert';
+import { readFileSync } from 'fs';
+import { gzipSync } from 'zlib';
 
 describe('fontkit', function () {
   it('should open a font asynchronously', async () => {
@@ -82,6 +84,27 @@ describe('fontkit', function () {
       () => fontkit.openSync(new URL(import.meta.url)),
       /Unknown font format/,
     );
+  });
+
+  it('should error when opening a gzipped font', function () {
+    let font = readFileSync(
+      new URL('data/OpenSans/OpenSans-Regular.ttf', import.meta.url),
+    );
+    assert.throws(() => fontkit.create(gzipSync(font)), /Unknown font format/);
+  });
+
+  it('should error when a dfont map has no type list', function () {
+    let buffer = new Uint8Array(100);
+    buffer[7] = 16;
+    assert.throws(() => fontkit.create(buffer), /Unknown font format/);
+  });
+
+  it('should not read the reference lists of an invalid dfont', function () {
+    let buffer = new Uint8Array(2 ** 20).fill(255);
+    let view = new DataView(buffer.buffer);
+    view.setUint32(4, 16);
+    view.setUint16(16 + 65535, 63);
+    assert.throws(() => fontkit.create(buffer), /Unknown font format/);
   });
 
   it('should get collection objects for ttc fonts', function () {
