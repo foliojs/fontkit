@@ -55,6 +55,15 @@ describe('shaping', function () {
   });
 
   describe('lookup application', function () {
+    // Each substitution is the lookahead of the glyph before it, so the
+    // lookup has to run from the end through the extension record too
+    test(
+      'should apply an extension of reverse chaining from the end',
+      'extension-reverse-chaining.ttf',
+      'aaab',
+      '2+600|2+600|2+600|2+600',
+    );
+
     // lookup-continuation.ttf was built with fontTools from this feature file,
     // and the expected results are HarfBuzz's:
     //

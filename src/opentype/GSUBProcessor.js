@@ -18,6 +18,12 @@ export default class GSUBProcessor extends OTProcessor {
   // so substitutions never feed back into the lookahead context of an
   // earlier-in-text glyph
   isReverseLookup(lookup) {
+    // A large font reaches its subtables through extension records, which say
+    // what type the lookup is. All of a lookup's subtables have the one type
+    if (lookup.lookupType === 7) {
+      return lookup.subTables[0]?.lookupType === 8;
+    }
+
     return lookup.lookupType === 8;
   }
 
