@@ -1,4 +1,4 @@
-import * as r from 'restructure';
+import * as r from '../restructure';
 
 let AxisRecord = new r.Struct({
   axisTag: new r.String(4),

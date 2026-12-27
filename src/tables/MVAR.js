@@ -1,4 +1,4 @@
-import * as r from 'restructure';
+import * as r from '../restructure';
 import { ItemVariationStore } from './variations';
 
 let ValueRecord = new r.Struct({

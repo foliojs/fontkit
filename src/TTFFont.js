@@ -1,4 +1,4 @@
-import * as r from 'restructure';
+import * as r from './restructure';
 import { cache } from './cache';
 import { logErrors, defaultLanguage } from './core';
 import Directory from './tables/directory';

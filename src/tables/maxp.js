@@ -1,4 +1,4 @@
-import * as r from 'restructure';
+import * as r from '../restructure';
 import { version16Dot16 } from '../utils';
 
 // maxiumum profile

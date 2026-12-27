@@ -1,7 +1,7 @@
 import { TTFFont } from './TTFFont';
 import WOFFDirectory from './tables/WOFFDirectory';
 import { inflateSync } from '#compression';
-import * as r from 'restructure';
+import * as r from './restructure';
 import { asciiDecoder } from './utils';
 
 export class WOFFFont extends TTFFont {

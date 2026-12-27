@@ -1,4 +1,4 @@
-import * as r from 'restructure';
+import * as r from '../restructure';
 
 export default class CFFIndex {
   constructor(type) {

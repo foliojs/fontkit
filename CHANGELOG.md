@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Decode structs without `Object.defineProperties`, so a font's first shaping and first glyph outlines are faster. The hidden `parent`, `_startOffset`, `_currentOffset` and `_length` fields read as before, but are now accessors on the struct's prototype instead of own properties.
 - Read glyph advance widths and left side bearings from transformed WOFF2 horizontal metrics (#466).
 - Keep the rest of the name table when a record uses an unknown platformID, such as the custom platform 4, instead of discarding every name.
 - Fix a crash when drawing a COLR layer that is a composite glyph, as in the Twemoji and OpenMoji fonts built with nanoemoji, and the empty layers it left in color glyphs drawn after it.

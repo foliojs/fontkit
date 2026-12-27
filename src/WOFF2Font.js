@@ -1,4 +1,4 @@
-import * as r from 'restructure';
+import * as r from './restructure';
 import { brotliDecompressSync } from '#compression';
 import { TTFFont } from './TTFFont';
 import TTFGlyph, { Point } from './glyph/TTFGlyph';

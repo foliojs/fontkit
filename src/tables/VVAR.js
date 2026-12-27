@@ -1,4 +1,4 @@
-import * as r from 'restructure';
+import * as r from '../restructure';
 import { DeltaSetIndexMap } from './HVAR';
 import { ItemVariationStore } from './variations';
 
