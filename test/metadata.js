@@ -108,6 +108,7 @@ describe('metadata', function () {
     assert.equal(font.ascent, 900);
     assert.equal(font.underlinePosition, 0);
     assert.equal(font.underlineThickness, 0);
+    assert.equal(font.italicAngle, 0);
   });
 
   it('uses the typo metrics when the font sets useTypoMetrics', function () {
