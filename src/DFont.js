@@ -21,7 +21,7 @@ let Type = new r.Struct({
   refList: new r.Pointer(
     r.uint16,
     new r.Array(Ref, (t) => t.maxTypeIndex + 1),
-    { type: 'parent' },
+    { type: 'parent', lazy: true },
   ),
 });
 
@@ -52,6 +52,10 @@ export class DFont {
     try {
       var header = DFontHeader.decode(stream);
     } catch (e) {
+      return false;
+    }
+
+    if (!header.map?.typeList) {
       return false;
     }
 

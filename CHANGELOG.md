@@ -8,6 +8,7 @@
 - Return a WOFF2 glyph that is already loaded from `_getBaseGlyph`, so the layers of a WOFF2 COLR glyph no longer lose their glyph the second time they are read.
 - Fix a stack overflow in `bbox` and `render` for glyphs of COLR fonts that have no color record, a crash for COLR version 1 fonts that have only paint records, which now fall back to their outlines, and a crash when subsetting COLR fonts.
 - Return a glyph with metrics and an empty path in fonts without outlines, such as bitmap-only emoji fonts, instead of crashing in `layout`.
+- Throw "Unknown font format" for files that are not fonts, such as gzipped fonts and large JPEGs, instead of a TypeError or running out of memory.
 
 ### [3.1.1] - 15-12-2026
 
