@@ -5,6 +5,7 @@ import Directory from './tables/directory';
 import tables from './tables';
 import CmapProcessor from './CmapProcessor';
 import LayoutEngine from './layout/LayoutEngine';
+import Glyph from './glyph/Glyph';
 import TTFGlyph from './glyph/TTFGlyph';
 import CFFGlyph from './glyph/CFFGlyph';
 import SBIXGlyph from './glyph/SBIXGlyph';
@@ -39,6 +40,7 @@ export class TTFFont {
     this._directoryPos = this.stream.pos;
     this._tables = {};
     this._glyphs = {};
+    this._baseGlyphs = {};
     this._glyphsByCharacters = {};
     this._decodeDirectory();
 
@@ -439,16 +441,21 @@ export class TTFFont {
     return this._layoutEngine.getAvailableFeatures(script, language);
   }
 
+  // Returns the outline glyph. Color glyphs have the same ids and draw with
+  // these, so the two are cached separately.
   _getBaseGlyph(glyph) {
-    if (!this._glyphs[glyph]) {
+    if (!this._baseGlyphs[glyph]) {
       if (this.directory.tables.glyf) {
-        this._glyphs[glyph] = new TTFGlyph(glyph, [], this);
+        this._baseGlyphs[glyph] = new TTFGlyph(glyph, [], this);
       } else if (this.directory.tables['CFF '] || this.directory.tables.CFF2) {
-        this._glyphs[glyph] = new CFFGlyph(glyph, [], this);
+        this._baseGlyphs[glyph] = new CFFGlyph(glyph, [], this);
+      } else {
+        // Fonts with only bitmaps have no outlines, but still have metrics:
+        this._baseGlyphs[glyph] = new Glyph(glyph, [], this);
       }
     }
 
-    return this._glyphs[glyph] || null;
+    return this._baseGlyphs[glyph];
   }
 
   /**
@@ -469,12 +476,12 @@ export class TTFFont {
       } else if (this.directory.tables.COLR && this.directory.tables.CPAL) {
         this._glyphs[glyph] = new COLRGlyph(glyph, [], this);
       } else {
-        this._getBaseGlyph(glyph);
+        this._glyphs[glyph] = this._getBaseGlyph(glyph);
       }
     }
 
-    let base = this._glyphs[glyph] || null;
-    return base && characters.length > 0
+    let base = this._glyphs[glyph];
+    return characters.length > 0
       ? this._getGlyphForCharacters(base, characters)
       : base;
   }

@@ -236,6 +236,47 @@ describe('variations', function () {
   });
 
   describe('phantom points', function () {
+    // empty-glyph-variations.ttf has no HVAR, so its advances come from the
+    // gvar phantom points, which glyphs without contours have too
+    let emptyGlyphs = fontkit.openSync(
+      new URL('data/empty-glyph-variations.ttf', import.meta.url),
+    );
+
+    it('varies the advances of empty glyphs', function () {
+      // its space has no data, its no-break space is a header with no
+      // contours, and its en space has no gvar data. HarfBuzz advances them
+      // by 350, 310 and 500 at wght 800, and the space by 1050 vertically:
+      let glyphs = emptyGlyphs
+        .getVariation({ wght: 800 })
+        .glyphsForString(' \u00a0\u2002');
+      assert.deepEqual(
+        glyphs.map((glyph) => glyph.advanceWidth),
+        [350, 310, 500],
+      );
+      assert.deepEqual(
+        glyphs.map((glyph) => glyph.advanceHeight),
+        [1050, 1000, 1000],
+      );
+
+      // and they stay empty
+      for (let glyph of glyphs) {
+        assert.equal(glyph.path.commands.length, 0);
+        let { minX, minY, maxX, maxY } = glyph.bbox;
+        assert.deepEqual([minX, minY, maxX, maxY], [0, 0, 0, 0]);
+      }
+    });
+
+    it('lays out empty glyphs with their varied advances', function () {
+      // HarfBuzz's advances at wght 600:
+      let { positions } = emptyGlyphs
+        .getVariation({ wght: 600 })
+        .layout(' \u00a0\u2002');
+      assert.deepEqual(
+        positions.map((position) => position.xAdvance),
+        [300, 280, 500],
+      );
+    });
+
     it('varies the vertical advance by the bottom phantom point', function () {
       // HarfBuzz's SourceSansVariable-Roman.modcomp.ttf without HVAR, so the
       // advances come from the gvar phantom points. HarfBuzz advances its C
@@ -246,6 +287,92 @@ describe('variations', function () {
       let glyph = font.getVariation({ wght: 900 }).getGlyph(1);
       assert.equal(glyph.advanceWidth, 586);
       assert.equal(glyph.advanceHeight, 990);
+    });
+  });
+
+  describe('delta rounding', function () {
+    // gvar-rounding.ttf moves its glyphs by 4 units at wght 800 and by 1 unit
+    // at wdth 200, so by 1.75 at wght 540 and wdth 135. Like HarfBuzz and
+    // FreeType, fontkit adds up the deltas of both before rounding them.
+    let font = fontkit
+      .openSync(new URL('data/gvar-rounding.ttf', import.meta.url))
+      .getVariation({ wght: 540, wdth: 135 });
+
+    it('rounds the points of a glyph once all deltas are added', function () {
+      let [a, c] = font.glyphsForString('ac');
+      assert.equal(a.path.toSVG(), 'M102 2L102 502L402 502L402 2Z');
+
+      // c infers the deltas of two of its points
+      assert.equal(c.path.toSVG(), 'M102 2L102 502L402 502L402 2Z');
+      let { minX, minY, maxX, maxY } = c.cbox;
+      assert.deepEqual([minX, minY, maxX, maxY], [102, 2, 402, 502]);
+    });
+
+    it('rounds the component offsets once all deltas are added', function () {
+      let glyph = font.glyphsForString('d')[0];
+      assert.equal(glyph.path.toSVG(), 'M202 302L202 402L302 402L302 302Z');
+
+      // its top and bottom phantom points move by 1.4 and 0.7
+      assert.equal(glyph.advanceHeight, 1001);
+    });
+
+    it('rounds an exact half once all deltas are added', function () {
+      // two points of f move by -50.5 at wght 600, from 100 to 49.5
+      let glyph = fontkit
+        .openSync(new URL('data/gvar-rounding.ttf', import.meta.url))
+        .getVariation({ wght: 600 })
+        .glyphsForString('f')[0];
+      assert.equal(glyph.path.toSVG(), 'M50 0L50 500L400 500L400 0Z');
+    });
+
+    it('rounds an exact half in an intermediate region', function () {
+      // two points of g move by -50.5 at wght 500 and 700, halfway up and
+      // down a region from wght 400 to 800 that peaks at 600
+      let file = fontkit.openSync(
+        new URL('data/gvar-rounding.ttf', import.meta.url),
+      );
+      for (let wght of [500, 700]) {
+        let glyph = file.getVariation({ wght }).glyphsForString('g')[0];
+        assert.equal(glyph.path.toSVG(), 'M50 0L50 500L400 500L400 0Z');
+      }
+    });
+
+    it('applies a region in full at its peak', function () {
+      // at wght 800 the other two points of f move by 10 in a region from
+      // wght 600 to 800 that peaks at 800
+      let glyph = fontkit
+        .openSync(new URL('data/gvar-rounding.ttf', import.meta.url))
+        .getVariation({ wght: 800 })
+        .glyphsForString('f')[0];
+      assert.equal(glyph.path.toSVG(), 'M-1 0L-1 500L410 500L410 0Z');
+    });
+
+    it('rounds the metrics from the unrounded phantom points', function () {
+      // HarfBuzz's advances. The right phantom point of a moves by 1.75, and
+      // the left and right ones of b and the space by 0.7 and 1.4.
+      let glyphs = font.glyphsForString(' ab');
+      assert.deepEqual(
+        glyphs.map((glyph) => glyph.advanceWidth),
+        [251, 502, 501],
+      );
+      assert.equal(glyphs[1].advanceHeight, 1002);
+      assert.deepEqual(
+        font.layout(' ab').positions.map((position) => position.xAdvance),
+        [251, 502, 501],
+      );
+
+      // and the bearings are whole units too
+      assert.equal(glyphs[0]._getMetrics().leftBearing, -1);
+      assert.ok(Number.isInteger(glyphs[1]._getMetrics().topBearing));
+
+      // at wght 600 the left phantom point of b moves by 0.5 and the right
+      // one by 2, as the fontTools instancer gives
+      let b = fontkit
+        .openSync(new URL('data/gvar-rounding.ttf', import.meta.url))
+        .getVariation({ wght: 600 })
+        .glyphsForString('b')[0];
+      assert.equal(b._getMetrics().leftBearing, 100);
+      assert.equal(b.advanceWidth, 502);
     });
   });
 
@@ -319,6 +446,12 @@ describe('variations', function () {
         'fonttest/TestGVARFour.ttf',
         'fonttest/TestGVARFour.woff2',
         { wght: 150, cntr: 50 },
+      ],
+      // empty glyphs, whose phantom points a variation moves
+      [
+        'empty-glyph-variations.ttf',
+        'empty-glyph-variations.woff2',
+        { wght: 800 },
       ],
       // composite glyphs, whose components a variation moves
       ['Mada/Mada-VF.ttf', 'Mada/Mada-VF.woff2', { wght: 900 }],

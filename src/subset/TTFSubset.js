@@ -9,7 +9,7 @@ export default class TTFSubset extends Subset {
   }
 
   _addGlyph(gid) {
-    let glyph = this.font.getGlyph(gid);
+    let glyph = this.font._getBaseGlyph(gid);
     let glyf = glyph._decode();
     let transformed = this.font.directory.tables.glyf.transformed;
     let buffer;
@@ -18,7 +18,6 @@ export default class TTFSubset extends Subset {
     if (transformed) {
       let { fvar, variationCoords } = this.font;
       if (
-        glyf.numberOfContours &&
         fvar &&
         variationCoords?.some(
           (coordinate, index) => coordinate !== fvar.axis[index].defaultValue,
@@ -64,7 +63,7 @@ export default class TTFSubset extends Subset {
         this.includeGlyph(id),
       );
       bearing = glyf.phantomPoints
-        ? glyf.xMin - glyf.phantomPoints[0].x
+        ? Math.round(glyf.xMin - glyf.phantomPoints[0].x)
         : glyph._getMetrics().leftBearing;
     } else {
       // get the offset to the glyph from the loca table
@@ -80,9 +79,16 @@ export default class TTFSubset extends Subset {
       if (glyf && this.font._variationProcessor) {
         // If this is a TrueType variation glyph, re-encode the path and take the
         // left side bearing from it. Compound glyphs are flattened too, as the
-        // offsets of their components vary.
-        buffer = this.glyphEncoder.encodeSimple(glyph.path, glyf.instructions);
-        bearing = glyph.path.cbox.minX;
+        // offsets of their components vary. An empty glyph stays without data,
+        // with the bearing of its varied phantom points.
+        let { path } = glyph;
+        if (glyf.numberOfContours === 0) {
+          buffer = new Uint8Array(0);
+          bearing = glyph._getMetrics().leftBearing;
+        } else {
+          buffer = this.glyphEncoder.encodeSimple(path, glyf.instructions);
+          bearing = path.cbox.minX;
+        }
       } else if (glyf && glyf.numberOfContours < 0) {
         // if it is a compound glyph, include its components
         buffer = new Uint8Array(buffer);
@@ -109,10 +115,8 @@ export default class TTFSubset extends Subset {
   }
 
   encode() {
-    if (this.font.directory.tables.hmtx.transformed) {
-      throw new Error(
-        'Subsetting WOFF2 fonts with transformed hmtx is not supported',
-      );
+    if (this.font.directory.tables.hmtx.transformVersion > 1) {
+      throw new Error('Unsupported transformed hmtx version');
     }
     // tables required by PDF spec:
     //   head, hhea, loca, maxp, cvt , prep, glyf, hmtx, fpgm

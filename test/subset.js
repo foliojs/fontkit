@@ -131,6 +131,81 @@ describe('font subsetting', function () {
           assert.equal(f.getGlyph(i + 1).cbox.minX, glyphs[i].cbox.minX);
         }
       });
+
+      it('should keep empty glyphs without data, with their varied metrics', function () {
+        // gvar varies the advances of the space and the no-break space of
+        // empty-glyph-variations.ttf, and the left side bearing of the
+        // no-break space. Its en space has a left side bearing of 40. The
+        // fontTools instancer gives these metrics at wght 800:
+        let font = fontkit
+          .openSync(new URL('data/empty-glyph-variations.ttf', import.meta.url))
+          .getVariation({ wght: 800 });
+        let subset = font.createSubset();
+        for (let glyph of font.glyphsForString(' \u00a0\u2002')) {
+          subset.includeGlyph(glyph);
+        }
+
+        let { loca, hmtx } = fontkit.create(subset.encode());
+        let ids = [1, 2, 3];
+        assert.deepEqual(
+          ids.map((id) => loca.offsets[id + 1] - loca.offsets[id]),
+          [0, 0, 0],
+        );
+        assert.deepEqual(
+          ids.map((id) => hmtx.metrics.get(id).advance),
+          [350, 310, 500],
+        );
+        assert.deepEqual(
+          ids.map((id) => hmtx.metrics.get(id).bearing),
+          [0, -10, 40],
+        );
+      });
+
+      it('should round the varied glyphs once all deltas are added', function () {
+        // the fontTools instancer gives these outlines and metrics to the
+        // space, a, c and d of gvar-rounding.ttf at wght 540 and wdth 135
+        let font = fontkit
+          .openSync(new URL('data/gvar-rounding.ttf', import.meta.url))
+          .getVariation({ wght: 540, wdth: 135 });
+        let subset = font.createSubset();
+        for (let glyph of font.glyphsForString(' acd')) {
+          subset.includeGlyph(glyph);
+        }
+
+        let f = fontkit.create(subset.encode());
+        let ids = [1, 2, 3, 4];
+        assert.deepEqual(
+          ids.map((id) => f.getGlyph(id).path.toSVG()),
+          [
+            '',
+            'M102 2L102 502L402 502L402 2Z',
+            'M102 2L102 502L402 502L402 2Z',
+            'M202 302L202 402L302 402L302 302Z',
+          ],
+        );
+        assert.deepEqual(
+          ids.map((id) => f.hmtx.metrics.get(id).advance),
+          [251, 502, 500, 500],
+        );
+        assert.deepEqual(
+          ids.map((id) => f.hmtx.metrics.get(id).bearing),
+          [-1, 102, 102, 202],
+        );
+      });
+    });
+
+    it('should subset the outlines of a COLR font', function () {
+      let font = fontkit.openSync(
+        new URL('data/colr-composite.ttf', import.meta.url),
+      );
+      let [square, moved] = font.layout('💘').glyphs[0].layers;
+      let subset = font.createSubset();
+      let ids = [square, moved].map(({ glyph }) => subset.includeGlyph(glyph));
+      let subsetFont = fontkit.create(subset.encode());
+      assert.deepEqual(
+        ids.map((id) => subsetFont.getGlyph(id).path.toSVG()),
+        ['M0 0L0 200L200 200L200 0Z', 'M100 50L100 250L300 250L300 50Z'],
+      );
     });
   });
 
@@ -295,14 +370,40 @@ describe('font subsetting', function () {
       assert.equal(result.advanceWidth, original.advanceWidth);
     });
 
-    it('refuses transformed horizontal metrics with untransformed outlines', function () {
-      let font = open('FontkitSubsetTest/FontkitSubsetTest.hmtx-only.woff2');
-      assert.equal(font.directory.tables.hmtx.transformed, true);
-      assert.equal(font.directory.tables.glyf.transformed, false);
-      assert.equal(font.directory.tables.loca.transformed, false);
+    for (let variant of ['hmtx', 'hmtx-only']) {
+      it(`preserves transformed metrics for ${variant}`, function () {
+        let font = open(`FontkitSubsetTest/FontkitSubsetTest.${variant}.woff2`);
+        let { glyf, hmtx } = font.directory.tables;
+        assert.equal(hmtx.transformVersion, 1);
+        assert.equal(glyf.transformed, variant === 'hmtx');
+        let reference = open('FontkitSubsetTest/FontkitSubsetTest.ttf');
+        checkSubset(font, reference, [1, 3]);
+      });
+    }
+
+    it('preserves the varied metrics of empty glyphs', function () {
+      let font = open('empty-glyph-variations.woff2').getVariation({
+        wght: 800,
+      });
       let subset = font.createSubset();
-      subset.includeGlyph(1);
-      assert.throws(() => subset.encode(), /transformed hmtx/);
+      for (let glyph of font.glyphsForString(' \u00a0\u2002')) {
+        subset.includeGlyph(glyph);
+      }
+
+      let { loca, hmtx } = fontkit.create(subset.encode());
+      let ids = [1, 2, 3];
+      assert.deepEqual(
+        ids.map((id) => loca.offsets[id + 1] - loca.offsets[id]),
+        [0, 0, 0],
+      );
+      assert.deepEqual(
+        ids.map((id) => hmtx.metrics.get(id).advance),
+        [350, 310, 500],
+      );
+      assert.deepEqual(
+        ids.map((id) => hmtx.metrics.get(id).bearing),
+        [0, -10, 40],
+      );
     });
 
     it('does not read transformed source loca offsets', function () {
@@ -319,7 +420,7 @@ describe('font subsetting', function () {
 
     it('refuses unsupported transformed horizontal metrics', function () {
       let font = open('FontkitSubsetTest/FontkitSubsetTest.hmtx.woff2');
-      assert.equal(font.directory.tables.hmtx.transformed, true);
+      font.directory.tables.hmtx.transformVersion = 2;
       let subset = font.createSubset();
       subset.includeGlyph(1);
       assert.throws(() => subset.encode(), /transformed hmtx/);

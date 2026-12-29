@@ -296,6 +296,71 @@ describe('glyphs', function () {
     });
   });
 
+  describe('COLR glyphs with composite layers', function () {
+    let file = new URL('data/colr-composite.ttf', import.meta.url);
+    let layerPaths = (font, text) =>
+      font.layout(text).glyphs[0].layers.map(({ glyph }) => glyph.path.toSVG());
+
+    it('should draw a composite layer', function () {
+      let font = fontkit.openSync(file);
+      assert.deepEqual(layerPaths(font, '❤'), [
+        'M100 50L100 250L300 250L300 50Z',
+      ]);
+    });
+
+    it('should not depend on which color glyph is drawn first', function () {
+      let font = fontkit.openSync(file);
+      layerPaths(font, '❤');
+      assert.deepEqual(layerPaths(font, '💘'), [
+        'M0 0L0 200L200 200L200 0Z',
+        'M100 50L100 250L300 250L300 50Z',
+      ]);
+    });
+
+    it('should draw glyphs without a color record with their outline', function () {
+      let font = fontkit.openSync(file);
+      let glyph = font.getGlyph(0);
+      assert.equal(glyph.type, 'COLR');
+      assert.equal(glyph.layers.length, 1);
+      assert.equal(glyph.layers[0].glyph.type, 'TTF');
+      assert.deepEqual(glyph.bbox, glyph.layers[0].glyph.bbox);
+    });
+
+    it('should get a color glyph after its outline was drawn as a layer', function () {
+      let font = fontkit.openSync(file);
+      let [layer] = font.layout('💘').glyphs[0].layers;
+      assert.equal(layer.glyph.type, 'TTF');
+      assert.equal(font.getGlyph(layer.glyph.id).type, 'COLR');
+    });
+  });
+
+  describe('COLR glyphs with only paint records', function () {
+    it('should fall back to the outline', function () {
+      let font = fontkit.openSync(
+        new URL('data/colr-paint.ttf', import.meta.url),
+      );
+      let [glyph] = font.layout('❤').glyphs;
+      let { minX, minY, maxX, maxY } = glyph.bbox;
+      assert.deepEqual([minX, minY, maxX, maxY], [0, 0, 200, 200]);
+      assert.equal(glyph.layers.length, 1);
+    });
+  });
+
+  describe('glyphs of a font without outlines', function () {
+    it('should have metrics and an empty path', function () {
+      let font = fontkit.openSync(
+        new URL('data/no-outlines.ttf', import.meta.url),
+      );
+      let run = font.layout('a❤');
+      assert.deepEqual(
+        run.positions.map((position) => position.xAdvance),
+        [400, 600],
+      );
+      assert.deepEqual(run.glyphs[1].codePoints, [0x2764]);
+      assert.equal(run.glyphs[1].path.toSVG(), '');
+    });
+  });
+
   describe('COLR glyphs', function () {
     let font = fontkit.openSync(
       new URL('data/ss-emoji/ss-emoji-microsoft.ttf', import.meta.url),
@@ -310,15 +375,15 @@ describe('glyphs', function () {
       let glyph = font.glyphsForString('😜')[0];
       return assert.deepEqual(glyph.layers, [
         {
-          glyph: font.getGlyph(247),
+          glyph: font._getBaseGlyph(247),
           color: { red: 252, green: 194, blue: 0, alpha: 255 },
         },
         {
-          glyph: font.getGlyph(248),
+          glyph: font._getBaseGlyph(248),
           color: { red: 159, green: 79, blue: 0, alpha: 255 },
         },
         {
-          glyph: font.getGlyph(249),
+          glyph: font._getBaseGlyph(249),
           color: { red: 229, green: 65, blue: 65, alpha: 255 },
         },
       ]);
@@ -391,6 +456,32 @@ describe('glyphs', function () {
         'M90 0L258 0C456 0 564 122 564 331C564 539 456 656 254 656L90 656ZM173 68L173 588L248 588C401 588 478 496 478 331C478 165 401 68 248 68Z',
       );
     });
+  });
+
+  describe('WOFF2 horizontal metrics', function () {
+    for (let [name, bearings] of [
+      ['untransformed', [8, -11, 6, 101, -7]],
+      ['proportional', [0, -24, 0, 101, -7]],
+      ['monospaced', [8, -11, 6, 76, 0]],
+      ['both', [0, -24, 0, 76, 0]],
+    ]) {
+      it(`should read advances and bearings for ${name} metrics`, function () {
+        let font = fontkit.openSync(
+          new URL(`data/WOFF2Metrics/${name}.woff2`, import.meta.url),
+        );
+        let glyphs = Array.from({ length: font.numGlyphs }, (_, i) =>
+          font.getGlyph(i),
+        );
+        assert.deepEqual(
+          glyphs.map((glyph) => glyph.advanceWidth),
+          [500, 680, 720, 720, 720],
+        );
+        assert.deepEqual(
+          glyphs.map((glyph) => glyph._getMetrics().leftBearing),
+          bearings,
+        );
+      });
+    }
   });
 
   describe('WOFF2 ttf glyph', function () {

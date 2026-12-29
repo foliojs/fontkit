@@ -2,6 +2,7 @@ import GlyphIterator from './GlyphIterator';
 import * as Script from '../layout/Script';
 
 const DEFAULT_SCRIPTS = ['DFLT', 'dflt', 'latn'];
+const MAX_NESTING_LEVEL = 64;
 
 export default class OTProcessor {
   constructor(font, table) {
@@ -251,6 +252,7 @@ export default class OTProcessor {
   }
 
   applyLookupList(lookupRecords, inputLength) {
+    let budget = this.lookupBudget;
     let options = this.glyphIterator.options;
     let markFilteringSet = this.glyphIterator.markFilteringSet;
     let glyphIndex = this.glyphIterator.index;
@@ -260,6 +262,13 @@ export default class OTProcessor {
     let end = this.glyphIterator.peekIndex(inputLength - 1) + 1;
 
     for (let lookupRecord of lookupRecords) {
+      // Depth bounds recursive cycles. Charge records and subtable attempts
+      // separately so branching lookups cannot multiply the work unchecked.
+      if (budget.depth >= MAX_NESTING_LEVEL || budget.ops <= 0) {
+        break;
+      }
+      budget.ops--;
+
       // Reset flags and find glyph index for this lookup record
       this.glyphIterator.reset(options, glyphIndex, markFilteringSet);
       this.glyphIterator.increment(lookupRecord.sequenceIndex);
@@ -275,10 +284,19 @@ export default class OTProcessor {
 
       // Apply lookup subtables until one matches
       let length = this.glyphs.length;
-      for (let table of lookup.subTables) {
-        if (this.applyLookup(lookup.lookupType, table)) {
-          break;
+      budget.depth++;
+      try {
+        for (let table of lookup.subTables) {
+          if (budget.ops <= 0) {
+            break;
+          }
+          budget.ops--;
+          if (this.applyLookup(lookup.lookupType, table)) {
+            break;
+          }
         }
+      } finally {
+        budget.depth--;
       }
 
       // Like HarfBuzz, never move the end before the glyph this lookup applied to

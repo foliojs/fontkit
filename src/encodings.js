@@ -7,7 +7,7 @@ export function getEncoding(platformID, encodingID, languageID = 0) {
     return MAC_LANGUAGE_ENCODINGS[languageID];
   }
 
-  return ENCODINGS[platformID][encodingID];
+  return ENCODINGS[platformID]?.[encodingID];
 }
 
 const SINGLE_BYTE_ENCODINGS = new Set([

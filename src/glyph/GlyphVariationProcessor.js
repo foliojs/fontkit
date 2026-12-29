@@ -174,12 +174,15 @@ export default class GlyphVariationProcessor {
       let xDeltas = decodeDeltas(stream, nPoints);
       let yDeltas = decodeDeltas(stream, nPoints);
 
+      // Add the scaled deltas of every tuple unrounded, like HarfBuzz and
+      // FreeType, so rounding errors do not add up. The glyph rounds its
+      // points once they have all been applied.
       if (points.length === 0) {
         // all points
         for (let i = 0; i < glyphPoints.length; i++) {
           var point = glyphPoints[i];
-          point.x += Math.round(xDeltas[i] * factor);
-          point.y += Math.round(yDeltas[i] * factor);
+          point.x += xDeltas[i] * factor;
+          point.y += yDeltas[i] * factor;
         }
       } else {
         let outPoints = origPoints.map((pt) => pt.copy());
@@ -202,8 +205,8 @@ export default class GlyphVariationProcessor {
           let deltaX = outPoints[i].x - origPoints[i].x;
           let deltaY = outPoints[i].y - origPoints[i].y;
 
-          glyphPoints[i].x = Math.round(glyphPoints[i].x + deltaX);
-          glyphPoints[i].y = Math.round(glyphPoints[i].y + deltaY);
+          glyphPoints[i].x += deltaX;
+          glyphPoints[i].y += deltaY;
         }
       }
 
@@ -226,6 +229,10 @@ export default class GlyphVariationProcessor {
         return 0;
       }
 
+      if (normalized[i] === tupleCoords[i]) {
+        continue;
+      }
+
       if ((tupleIndex & INTERMEDIATE_TUPLE) === 0) {
         if (
           normalized[i] < Math.min(0, tupleCoords[i]) ||
@@ -234,20 +241,18 @@ export default class GlyphVariationProcessor {
           return 0;
         }
 
-        factor =
-          (factor * normalized[i] + Number.EPSILON) /
-          (tupleCoords[i] + Number.EPSILON);
+        factor = (factor * normalized[i]) / tupleCoords[i];
       } else {
         if (normalized[i] < startCoords[i] || normalized[i] > endCoords[i]) {
           return 0;
         } else if (normalized[i] < tupleCoords[i]) {
           factor =
-            (factor * (normalized[i] - startCoords[i] + Number.EPSILON)) /
-            (tupleCoords[i] - startCoords[i] + Number.EPSILON);
+            (factor * (normalized[i] - startCoords[i])) /
+            (tupleCoords[i] - startCoords[i]);
         } else {
           factor =
-            (factor * (endCoords[i] - normalized[i] + Number.EPSILON)) /
-            (endCoords[i] - tupleCoords[i] + Number.EPSILON);
+            (factor * (endCoords[i] - normalized[i])) /
+            (endCoords[i] - tupleCoords[i]);
         }
       }
     }

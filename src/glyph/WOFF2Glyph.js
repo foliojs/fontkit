@@ -10,11 +10,7 @@ export default class WOFF2Glyph extends TTFGlyph {
   _decode() {
     // We have to decode in advance (in WOFF2Font), so just return the pre-decoded data.
     let glyph = this._font._transformedGlyphs[this.id];
-    if (
-      !glyph ||
-      !this._font._variationProcessor ||
-      glyph.numberOfContours === 0
-    ) {
+    if (!glyph || !this._font._variationProcessor) {
       return glyph;
     }
 

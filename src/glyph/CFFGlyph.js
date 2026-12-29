@@ -82,7 +82,11 @@ export default class CFFGlyph extends Glyph {
       open = true;
     }
 
-    let parse = function () {
+    let parse = function (depth) {
+      if (depth > 10) {
+        throw new Error('CFF subroutine nesting too deep');
+      }
+
       while (stream.pos < end) {
         let op = stream.readUInt8();
         if (op < 32) {
@@ -153,7 +157,7 @@ export default class CFFGlyph extends Glyph {
                 let e = end;
                 stream.pos = subr.offset;
                 end = subr.offset + subr.length;
-                parse();
+                parse(depth + 1);
                 stream.pos = p;
                 end = e;
               }
@@ -327,7 +331,7 @@ export default class CFFGlyph extends Glyph {
                 let e = end;
                 stream.pos = subr.offset;
                 end = subr.offset + subr.length;
-                parse();
+                parse(depth + 1);
                 stream.pos = p;
                 end = e;
               }
@@ -588,7 +592,7 @@ export default class CFFGlyph extends Glyph {
       }
     };
 
-    parse();
+    parse(0);
 
     if (open) {
       path.closePath();

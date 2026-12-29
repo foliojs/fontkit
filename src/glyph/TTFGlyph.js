@@ -116,9 +116,16 @@ export default class TTFGlyph extends Glyph {
     let glyfPos = this._font.loca.offsets[this.id];
     let nextPos = this._font.loca.offsets[this.id + 1];
 
-    // Nothing to do if there is no data for this glyph
+    // A glyph without data has no contours, but a variation still moves the
+    // phantom points its metrics are measured from
     if (glyfPos === nextPos) {
-      return null;
+      if (!this._font._variationProcessor) {
+        return null;
+      }
+
+      let glyph = { numberOfContours: 0, xMin: 0, yMin: 0, xMax: 0, yMax: 0 };
+      this._applyVariation(glyph);
+      return glyph;
     }
 
     let stream = this._font._getTableStream('glyf');
@@ -131,6 +138,8 @@ export default class TTFGlyph extends Glyph {
       this._decodeSimple(glyph, stream);
     } else if (glyph.numberOfContours < 0) {
       this._decodeComposite(glyph, stream, startPos);
+    } else if (this._font._variationProcessor) {
+      this._applyVariation(glyph);
     }
 
     return glyph;
@@ -265,7 +274,9 @@ export default class TTFGlyph extends Glyph {
 
   // Moves a decoded glyph to the font's variation coordinates: the points
   // of a simple glyph, or the offsets of a composite glyph's components,
-  // and the phantom points its metrics are then measured from.
+  // and the phantom points its metrics are then measured from. Like
+  // FreeType, the points and offsets are rounded once all deltas are added,
+  // and the phantom points are kept unrounded for the metrics.
   _applyVariation(glyph) {
     if (glyph.numberOfContours > 0) {
       let points = glyph.points.slice();
@@ -273,6 +284,11 @@ export default class TTFGlyph extends Glyph {
 
       this._font._variationProcessor.transformPoints(this.id, points);
       glyph.phantomPoints = points.slice(-4);
+
+      for (let point of glyph.points) {
+        point.x = Math.round(point.x);
+        point.y = Math.round(point.y);
+      }
     } else if (glyph.numberOfContours < 0) {
       let points = [];
       for (let j = 0; j < glyph.components.length; j++) {
@@ -287,9 +303,14 @@ export default class TTFGlyph extends Glyph {
 
       for (let i = 0; i < points.length; i++) {
         let point = points[i];
-        glyph.components[i].dx = point.x;
-        glyph.components[i].dy = point.y;
+        glyph.components[i].dx = Math.round(point.x);
+        glyph.components[i].dy = Math.round(point.y);
       }
+    } else {
+      // An empty glyph has only its phantom points
+      let points = this._getPhantomPoints(glyph);
+      this._font._variationProcessor.transformPoints(this.id, points);
+      glyph.phantomPoints = points;
     }
   }
 
@@ -328,7 +349,9 @@ export default class TTFGlyph extends Glyph {
     if (glyph.numberOfContours < 0) {
       // resolve composite glyphs
       for (let component of glyph.components) {
-        let contours = this._font.getGlyph(component.glyphID)._getContours();
+        let contours = this._font
+          ._getBaseGlyph(component.glyphID)
+          ._getContours();
         for (let i = 0; i < contours.length; i++) {
           let contour = contours[i];
           for (let j = 0; j < contour.length; j++) {
@@ -349,14 +372,14 @@ export default class TTFGlyph extends Glyph {
       points = glyph.points || [];
     }
 
-    // Recompute and cache metrics if we performed variation processing, and don't have an HVAR table
+    // Recompute and cache metrics if we performed variation processing, and don't have an HVAR table.
+    // Like HarfBuzz, round them once from the unrounded phantom points.
     if (glyph.phantomPoints && !this._font.directory.tables.HVAR) {
-      this._metrics.advanceWidth =
-        glyph.phantomPoints[1].x - glyph.phantomPoints[0].x;
-      this._metrics.advanceHeight =
-        glyph.phantomPoints[2].y - glyph.phantomPoints[3].y;
-      this._metrics.leftBearing = glyph.xMin - glyph.phantomPoints[0].x;
-      this._metrics.topBearing = glyph.phantomPoints[2].y - glyph.yMax;
+      let [left, right, top, bottom] = glyph.phantomPoints;
+      this._metrics.advanceWidth = Math.round(right.x - left.x);
+      this._metrics.advanceHeight = Math.round(top.y - bottom.y);
+      this._metrics.leftBearing = Math.round(glyph.xMin - left.x);
+      this._metrics.topBearing = Math.round(top.y - glyph.yMax);
     }
 
     let contours = [];

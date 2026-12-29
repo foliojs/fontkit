@@ -262,6 +262,76 @@ describe('character to glyph mapping', function () {
     });
   });
 
+  describe('cmap range enumeration', function () {
+    function lazyArray(values) {
+      return { get: (i) => values[i], toArray: () => values };
+    }
+
+    function withCmap(cmap) {
+      let font = fontkit.openSync(
+        new URL('data/OpenSans/OpenSans-Regular.ttf', import.meta.url),
+      );
+      font._cmapProcessor.cmap = cmap;
+      return font;
+    }
+
+    function groupedFont(version, ranges) {
+      let groups = ranges.map(([startCharCode, endCharCode, glyphID]) => ({
+        startCharCode,
+        endCharCode,
+        glyphID,
+      }));
+      return withCmap({
+        version,
+        nGroups: groups.length,
+        groups: lazyArray(groups),
+      });
+    }
+
+    for (let version of [12, 13]) {
+      it(`should bound format ${version} ranges and skip invalid codes`, function () {
+        let font = groupedFont(version, [
+          [3, 1, 1],
+          [0x10fffd, 0x10fffe, 1],
+          [0x10fffe, 0x110001, 1],
+          [0x110002, 0x110003, 1],
+        ]);
+        let expected = [0x10fffd, 0x10fffe, 0x10ffff];
+        assert.deepEqual(font.characterSet, expected);
+        if (version === 13) {
+          assert.deepEqual(font._cmapProcessor.codePointsForGlyph(1), expected);
+        }
+      });
+    }
+
+    it('should enumerate large format 13 ranges without spreading arguments', function () {
+      let font = groupedFont(13, [[0x10000, 0x3ffff, 1]]);
+      for (let codes of [
+        font.characterSet,
+        font._cmapProcessor.codePointsForGlyph(1),
+      ]) {
+        assert.equal(codes.length, 0x30000);
+        assert.equal(codes[0], 0x10000);
+        assert.equal(codes[codes.length - 1], 0x3ffff);
+      }
+    });
+
+    it('should visit overlapping format 4 segments only once', function () {
+      let font = withCmap({
+        version: 4,
+        segCount: 2,
+        startCode: lazyArray([65, 66]),
+        endCode: lazyArray([66, 67]),
+        idRangeOffset: lazyArray([0, 2]),
+        idDelta: lazyArray([0, 0]),
+        glyphIndexArray: lazyArray([66, 67]),
+      });
+      assert.deepEqual(font.characterSet, [65, 66, 67]);
+      assert.deepEqual(font._cmapProcessor.codePointsForGlyph(66), [66]);
+      assert.deepEqual(font._cmapProcessor.codePointsForGlyph(67), [67]);
+    });
+  });
+
   describe('opentype features', function () {
     let font = fontkit.openSync(
       new URL('data/SourceSansPro/SourceSansPro-Regular.otf', import.meta.url),

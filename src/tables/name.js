@@ -76,7 +76,7 @@ NameTable.process = function (stream) {
 
   for (let record of this.records) {
     // find out what language this is for
-    let language = LANGUAGES[record.platformID][record.languageID];
+    let language = LANGUAGES[record.platformID]?.[record.languageID];
 
     if (
       language == null &&

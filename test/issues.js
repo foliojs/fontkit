@@ -5,10 +5,11 @@ import * as r from 'restructure';
 // Builds a minimal OpenType font whose CFF table holds one glyph for each of
 // the given Type 2 charstrings (written as text, e.g. '100 200 rmoveto endchar').
 // Glyph 0 is .notdef, so the charstrings start at glyph 1.
-function buildCFFFont(charstrings) {
+function buildCFFFont(charstrings, { local = [], global = [] } = {}) {
   // prettier-ignore
   const operators = {
     rmoveto: [21], hlineto: [6], rlineto: [5], endchar: [14],
+    callsubr: [10], return: [11], callgsubr: [29],
     and: [12, 3], or: [12, 4], not: [12, 5], abs: [12, 9], add: [12, 10],
     sub: [12, 11], div: [12, 12], neg: [12, 14], eq: [12, 15],
     drop: [12, 18], put: [12, 20], get: [12, 21], ifelse: [12, 22],
@@ -51,11 +52,13 @@ function buildCFFFont(charstrings) {
   let glyphs = [[14], ...charstrings.map(encode)];
   let name = index([[...'Test'].map((c) => c.charCodeAt(0))]);
   let strings = index([]);
-  let gsubrs = index([]);
+  let gsubrs = index(global.map(encode));
   let charStrings = index(glyphs);
+  // Subrs (19) points two bytes past the start of the Private DICT.
+  let privateDict = local.length ? [139 + 2, 19] : [];
 
   // The Top DICT has a fixed length, as its offsets use 5-byte integers:
-  // CharStrings (17) and an empty Private DICT (18)
+  // CharStrings (17) and Private DICT (18)
   let header = [1, 0, 4, 2];
   let topDictLength = 2 + 1 + 2 * 2 + 17;
   let charStringsOffset =
@@ -66,7 +69,13 @@ function buildCFFFont(charstrings) {
     gsubrs.length;
   let privateOffset = charStringsOffset + charStrings.length;
   let topDict = index([
-    [...int32(charStringsOffset), 17, ...int32(0), ...int32(privateOffset), 18],
+    [
+      ...int32(charStringsOffset),
+      17,
+      ...int32(privateDict.length),
+      ...int32(privateOffset),
+      18,
+    ],
   ]);
 
   let cff = Uint8Array.from([
@@ -76,6 +85,8 @@ function buildCFFFont(charstrings) {
     ...strings,
     ...gsubrs,
     ...charStrings,
+    ...privateDict,
+    ...(local.length ? index(local.map(encode)) : []),
   ]);
 
   let maxp = new Uint8Array(6);
@@ -725,6 +736,33 @@ describe('issues', function () {
       it(`should draw ${ops}`, function () {
         assert.equal(font.getGlyph(i + 1).path.toSVG(), expected);
       });
+    });
+  });
+
+  describe('CFF subroutine nesting', function () {
+    // With a bias of 107, operand -107 calls the first subroutine.
+    let global = Array.from(
+      { length: 9 },
+      (_, i) => `${i + 1 - 107} callgsubr return`,
+    );
+    global.push('10 hlineto return');
+    let font = buildCFFFont(
+      [
+        '0 0 rmoveto -107 callgsubr -107 callgsubr endchar',
+        '0 0 rmoveto -107 callsubr endchar',
+      ],
+      { global, local: ['-107 callgsubr return'] },
+    );
+
+    it('should allow ten nested calls and reset depth on return', function () {
+      assert.equal(font.getGlyph(1).path.toSVG(), 'M0 0L10 0L20 0Z');
+    });
+
+    it('should reject an eleventh call across local and global subroutines', function () {
+      assert.throws(
+        () => font.getGlyph(2).path,
+        /CFF subroutine nesting too deep/,
+      );
     });
   });
 
