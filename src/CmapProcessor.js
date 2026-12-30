@@ -19,6 +19,11 @@ export default class CmapProcessor {
   constructor(cmapTable, fontPage = 0) {
     this.encoding = null;
 
+    // Glyph ids found so far by code point, since shaping looks up each
+    // character of a text more than once. Missing ones are left out, so that
+    // checking many code points for support doesn't grow this.
+    this._glyphIDs = new Map();
+
     // Prefer a Windows symbol cmap like HarfBuzz. Symbol fonts map their
     // characters to U+F000-U+F0FF, which are also reachable from
     // U+0000-U+00FF unless the font has a Windows 3.1 font page.
@@ -101,9 +106,18 @@ export default class CmapProcessor {
       }
     }
 
-    let gid = this._lookupCode(codepoint);
+    let gid = this._glyphIDs.get(codepoint);
+    if (gid !== undefined) {
+      return gid;
+    }
+
+    gid = this._lookupCode(codepoint);
     if (gid === 0 && this.symbolPUA && codepoint <= 0xff) {
       gid = this._lookupCode(0xf000 + codepoint);
+    }
+
+    if (gid !== 0) {
+      this._glyphIDs.set(codepoint, gid);
     }
 
     return gid;

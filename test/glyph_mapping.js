@@ -48,6 +48,33 @@ describe('character to glyph mapping', function () {
       assert.strictEqual(processor.codePointsForGlyph(0xffff), missing);
     });
 
+    it('should search the cmap once for each supported code point, separately for each cmap processor', function () {
+      let other = fontkit.openSync(
+        new URL(
+          'data/SourceSansPro/SourceSansPro-Regular.otf',
+          import.meta.url,
+        ),
+      );
+      let fresh = fontkit.openSync(
+        new URL('data/OpenSans/OpenSans-Regular.ttf', import.meta.url),
+      );
+      let processor = fresh._cmapProcessor;
+      let lookupCode = processor._lookupCode;
+      let searched = [];
+      processor._lookupCode = function (codePoint) {
+        searched.push(codePoint);
+        return lookupCode.call(this, codePoint);
+      };
+
+      // U+10FFFF has no glyph, which is not remembered
+      for (let i = 0; i < 2; i++) {
+        assert.equal(fresh.glyphForCodePoint(97).id, 68);
+        assert.equal(fresh.hasGlyphForCodePoint(0x10ffff), false);
+        assert.equal(other.glyphForCodePoint(97).id, 28);
+      }
+      assert.deepEqual(searched, [97, 0x10ffff, 0x10ffff]);
+    });
+
     it('should leave code points mapped to .notdef out of characterSet', function () {
       // U+FFFF is only the closing segment of the format 4 subtable (#158)
       assert(!font.characterSet.includes(0xffff));
