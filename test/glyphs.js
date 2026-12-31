@@ -1,5 +1,6 @@
 import * as fontkit from 'fontkit';
 import assert from 'assert';
+import fs from 'fs';
 
 describe('glyphs', function () {
   describe('truetype glyphs', function () {
@@ -578,5 +579,28 @@ describe('glyphs', function () {
       assert.equal(glyph.bbox.maxX, 564);
       assert.equal(glyph.bbox.maxY, 656);
     });
+  });
+
+  describe('glyphs of a font with both glyf and CFF outlines', function () {
+    for (let extension of ['otf', 'woff', 'woff2']) {
+      let data = fs.readFileSync(
+        new URL(`data/fonttest/TestSFNTOne.${extension}`, import.meta.url),
+      );
+
+      it(`should use the CFF outlines of an OpenType ${extension} (#214)`, function () {
+        let glyph = fontkit.create(data).glyphsForString('A')[0];
+        assert.equal(glyph.type, 'CFF');
+        assert(glyph.path.toSVG().startsWith('M477 0L604 0L368 700L241 700'));
+      });
+
+      it(`should use the glyf outlines of a TrueType ${extension}`, function () {
+        let trueType = Buffer.from(data);
+        trueType.writeUInt32BE(0x00010000, extension === 'otf' ? 0 : 4);
+
+        let glyph = fontkit.create(trueType).glyphsForString('A')[0];
+        assert.equal(glyph.type, extension === 'woff2' ? 'WOFF2' : 'TTF');
+        assert(glyph.path.toSVG().startsWith('M206 220L132 0L5 0L241 700'));
+      });
+    }
   });
 });

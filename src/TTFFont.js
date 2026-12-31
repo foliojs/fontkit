@@ -441,14 +441,24 @@ export class TTFFont {
     return this._layoutEngine.getAvailableFeatures(script, language);
   }
 
+  // A font with both glyf and CFF outlines uses the ones its sfntVersion names.
+  get _hasCFFOutlines() {
+    let { tables, tag, flavor } = this.directory;
+    if (!tables['CFF '] && !tables.CFF2) {
+      return false;
+    }
+
+    return !tables.glyf || tag === 'OTTO' || flavor === 0x4f54544f;
+  }
+
   // Returns the outline glyph. Color glyphs have the same ids and draw with
   // these, so the two are cached separately.
   _getBaseGlyph(glyph) {
     if (!this._baseGlyphs[glyph]) {
-      if (this.directory.tables.glyf) {
-        this._baseGlyphs[glyph] = new TTFGlyph(glyph, [], this);
-      } else if (this.directory.tables['CFF '] || this.directory.tables.CFF2) {
+      if (this._hasCFFOutlines) {
         this._baseGlyphs[glyph] = new CFFGlyph(glyph, [], this);
+      } else if (this.directory.tables.glyf) {
+        this._baseGlyphs[glyph] = new TTFGlyph(glyph, [], this);
       } else {
         // Fonts with only bitmaps have no outlines, but still have metrics:
         this._baseGlyphs[glyph] = new Glyph(glyph, [], this);

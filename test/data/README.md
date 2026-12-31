@@ -15,3 +15,5 @@ fonts are included in the subfolders for each family, along with the font files 
 `colr-composite.ttf` is a synthetic fixture made with fontTools' FontBuilder. It is a COLRv0 font with a CPAL palette. Its U+2764 has one layer, `moved`, a composite glyph of the 200-unit `square` offset by (100, 50). Its U+1F498 has two layers, `square` and `moved`. Like the Twemoji and OpenMoji fonts built with nanoemoji, neither layer glyph is in the cmap.
 
 `colr-paint.ttf` and `no-outlines.ttf` are synthetic fixtures made with fontTools' FontBuilder from rectangular glyphs. The first is a COLR version 1 font whose U+2764 has only a paint record, so its table has no base glyph records. The second has no outline table at all, like fonts with only CBDT bitmaps.
+
+`fonttest/TestSFNTOne.otf` is the font of test case SFNT-1 in Unicode's [text-rendering-tests](https://github.com/unicode-org/text-rendering-tests), made by Simon Cozens and licensed under the SIL Open Font License 1.1. It has both glyf and CFF outlines and an sfntVersion of `OTTO`. The `.woff` and `.woff2` files are the same font compressed with fontTools.
