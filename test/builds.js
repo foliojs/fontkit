@@ -3,6 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
 
+// Rolldown returns native paths, including backslashes on Windows.
+function normalizeModuleId(id) {
+  return id.replaceAll('\\', '/');
+}
+
 async function bundleConsumer(
   platform,
   source,
@@ -48,11 +53,11 @@ async function bundleConsumer(
     return {
       code: chunks.map((chunk) => chunk.code).join('\n'),
       imports: chunks.flatMap((chunk) => chunk.imports),
-      moduleIds,
+      moduleIds: moduleIds.map(normalizeModuleId),
       modules: chunks.flatMap((chunk) =>
         Object.entries(chunk.modules)
           .filter(([, module]) => module.renderedLength > 0)
-          .map(([id]) => id),
+          .map(([id]) => normalizeModuleId(id)),
       ),
     };
   } finally {
