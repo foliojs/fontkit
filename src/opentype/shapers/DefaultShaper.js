@@ -14,6 +14,10 @@ const DIRECTIONAL_FEATURES = {
 export class DefaultShaper {
   static scripts = ['latn', 'DFLT'];
   static zeroMarkWidths = 'AFTER_GPOS';
+  // The features that, like in HarfBuzz, need ZWJ in their input and ZWNJ in
+  // their context, where GSUB skips them otherwise:
+  static manualZWJ = new Set();
+  static manualZWNJ = new Set();
   static plan(plan, glyphs, features) {
     // Plan the features we want to apply
     this.planPreprocessing(plan);
@@ -106,17 +110,20 @@ function composeGlyphs(shaper, font, glyphs) {
     let composed = composeCodePoints(shaper, font, input);
     if (
       composed.length !== input.length ||
-      composed.some((cp, index) => cp !== input[index])
+      composed.some(({ codePoint }, index) => codePoint !== input[index])
     ) {
       // The base's features are global at this stage, so the rebuilt cluster
       // (precomposed base + any leftover marks) inherits them uniformly.
       let features = glyphs[i].features;
       let replacement = composed.map(
-        (cp) =>
+        ({ codePoint: cp }) =>
           new GlyphInfo(font, font.glyphForCodePoint(cp).id, [cp], features),
       );
       glyphs.splice(i, end - i, ...replacement);
     }
+    composed.forEach(({ blocksReordering }, index) => {
+      glyphs[i + index].blocksReordering = blocksReordering;
+    });
     i += composed.length;
   }
 }
@@ -125,7 +132,7 @@ function composeCodePoints(shaper, font, codePoints) {
   // A supported singleton should retain its glyph, including characters
   // excluded from canonical composition whose NFC spelling is different.
   if (codePoints.length === 1 && font.hasGlyphForCodePoint(codePoints[0])) {
-    return codePoints;
+    return codePoints.map(normalizationChar);
   }
 
   let hasGlyph = (part) => font.hasGlyphForCodePoint(part.codePoint);
@@ -161,7 +168,17 @@ function composeCodePoints(shaper, font, codePoints) {
     }
   }
 
-  return recompose(font, decomposed).map((part) => part.codePoint);
+  // Like HarfBuzz, matching skips a CGJ unless the marks around it would have
+  // changed their order without it:
+  for (let i = 1; i < decomposed.length - 1; i++) {
+    let next = decomposed[i + 1].combiningClass;
+    decomposed[i].blocksReordering =
+      decomposed[i].codePoint === 0x034f &&
+      next > 0 &&
+      decomposed[i - 1].combiningClass > next;
+  }
+
+  return recompose(font, decomposed);
 }
 
 function recompose(font, characters) {
@@ -268,6 +285,7 @@ function normalizationChar(codePoint) {
     : COMBINING_CLASSES[name];
   return {
     codePoint,
+    blocksReordering: false,
     combiningClass:
       MODIFIED_COMBINING_CLASSES_BY_CODE_POINT[codePoint] ??
       MODIFIED_COMBINING_CLASSES[combiningClass] ??

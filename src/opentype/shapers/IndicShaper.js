@@ -22,6 +22,28 @@ const { decompositions } = useData;
 const trie = new UnicodeTrie(decodeBase64(indicTrieBase64));
 const stateMachine = new StateMachine(indicMachine);
 
+// The Indic and Khmer features that need both joiners, as in HarfBuzz:
+const MANUAL_JOINER_FEATURES = new Set([
+  'nukt',
+  'akhn',
+  'rphf',
+  'rkrf',
+  'pref',
+  'blwf',
+  'abvf',
+  'half',
+  'pstf',
+  'vatu',
+  'cjct',
+  'cfar',
+  'init',
+  'pres',
+  'abvs',
+  'blws',
+  'psts',
+  'haln',
+]);
+
 /**
  * The IndicShaper supports indic scripts e.g. Devanagari, Kannada, etc.
  * Based on code from Harfbuzz: https://github.com/behdad/harfbuzz/blob/master/src/hb-ot-shape-complex-indic.cc
@@ -51,6 +73,8 @@ export class IndicShaper extends DefaultShaper {
   ];
 
   static zeroMarkWidths = 'NONE';
+  static manualZWJ = MANUAL_JOINER_FEATURES;
+  static manualZWNJ = MANUAL_JOINER_FEATURES;
   static planFeatures(plan) {
     plan.addStage(setupSyllables);
 

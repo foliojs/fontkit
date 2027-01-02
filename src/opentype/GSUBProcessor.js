@@ -14,6 +14,37 @@ export default class GSUBProcessor extends OTProcessor {
     this.maxLength = Math.max(length * MAX_LEN_FACTOR, MAX_LEN_MIN);
   }
 
+  // Like HarfBuzz, keep ZWNJ in the input, ZWJ in the input of the features
+  // that the shaper needs it in, ZWNJ in their context, and the hidden
+  // ignorables (Mongolian free variation selectors, tags, and CGJ where it
+  // blocks the reordering of marks) throughout, since they can block or select
+  // substitutions:
+  isSkippable(glyph) {
+    if (!super.isSkippable(glyph)) {
+      return false;
+    }
+
+    let codePoint = glyph.codePoints[0];
+    switch (codePoint) {
+      case 0x200c:
+        return (
+          this.isMatchingContext &&
+          !this.shaper.manualZWNJ.has(this.currentFeature)
+        );
+      case 0x200d:
+        return (
+          this.isMatchingContext ||
+          !this.shaper.manualZWJ.has(this.currentFeature)
+        );
+      default:
+        return !(
+          glyph.blocksReordering ||
+          (0x180b <= codePoint && codePoint <= 0x180d) ||
+          (0xe0020 <= codePoint && codePoint <= 0xe007f)
+        );
+    }
+  }
+
   // Reverse Chaining Contextual Single Substitution is applied right-to-left,
   // so substitutions never feed back into the lookahead context of an
   // earlier-in-text glyph
@@ -255,8 +286,9 @@ export default class GSUBProcessor extends OTProcessor {
           this.coverageSequenceMatches(
             -table.backtrackGlyphCount,
             table.backtrackCoverage,
+            true,
           ) &&
-          this.coverageSequenceMatches(1, table.lookaheadCoverage)
+          this.coverageSequenceMatches(1, table.lookaheadCoverage, true)
         ) {
           this.glyphIterator.cur.id = table.substitute.get(index);
           return true;
