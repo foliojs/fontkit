@@ -182,9 +182,7 @@ supporting AAT and OpenType shaping.
 
 Fontkit includes several methods for accessing glyph metrics and performing layout, including support for kerning and other advanced OpenType positioning adjustments.
 
-#### `font.widthOfGlyph(glyph_id)`
-
-Returns the advance width (described above) for a single glyph id.
+To get the advance width of a single glyph id, use `font.getGlyph(glyph_id).advanceWidth`.
 
 #### `font.layout(string, features = [] | {})`
 

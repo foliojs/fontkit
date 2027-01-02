@@ -84,11 +84,6 @@ export interface Font {
   glyphsForString(string: string): Glyph[];
 
   /**
-   * Returns the advance width for a single glyph id.
-   */
-  widthOfGlyph(glyph_id: number): number;
-
-  /**
    * Returns a GlyphRun object, which includes an array of Glyphs and GlyphPositions for the given string.
    * In a features object, a number selects that alternate (1-based) for alternate substitution features such as `aalt`.
    */
