@@ -138,10 +138,11 @@ export class WOFF2Font extends TTFFont {
   }
 
   // Override this method to get a glyph and return our
-  // custom subclass if there is a glyf table.
+  // custom subclass if the outlines are in a glyf table.
   _getBaseGlyph(glyph) {
     if (!this._baseGlyphs[glyph]) {
       if (
+        !this._hasCFFOutlines &&
         this.directory.tables.glyf &&
         this.directory.tables.glyf.transformed
       ) {
