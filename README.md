@@ -331,6 +331,11 @@ Includes the given glyph object or glyph ID in the subset.
 
 Returns a `Uint8Array` containing the encoded font file.
 
+Transformed WOFF2 TrueType glyphs are reconstructed when subsetting.
+Non-default variation subsets can differ from a reference instancer in
+coordinates, bounding boxes, advance/bearing metrics and component offsets;
+`cvar` adjustments are not instantiated.
+
 ## License
 
 MIT
