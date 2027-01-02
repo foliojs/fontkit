@@ -191,6 +191,7 @@ Returns the advance width (described above) for a single glyph id.
 This method returns a `GlyphRun` object, which includes an array of `Glyph`s and `GlyphPosition`s for the given string.
 `Glyph` objects are described below. `GlyphPosition` objects include 4 properties: `xAdvance`, `yAdvance`, `xOffset`,
 and `yOffset`.
+For an empty run, `bbox` has zero width and height and all four coordinates are zero.
 With OpenType layout, its `glyphInfos` array holds the shaped glyph infos parallel to its glyphs, and each one's
 `features` object lists the features the shaper applied to that glyph, such as Arabic joining forms.
 

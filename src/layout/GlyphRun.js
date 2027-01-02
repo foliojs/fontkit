@@ -94,6 +94,10 @@ export default class GlyphRun {
    * @type {BBox}
    */
   get bbox() {
+    if (this.glyphs.length === 0) {
+      return new BBox(0, 0, 0, 0);
+    }
+
     let bbox = new BBox();
 
     let x = 0;

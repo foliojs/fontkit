@@ -7,6 +7,20 @@ describe('glyph positioning', function () {
       new URL('data/SourceSansPro/SourceSansPro-Regular.otf', import.meta.url),
     );
 
+    it('should return a zero-sized box at the origin for an empty run', function () {
+      for (let input of ['', []]) {
+        let { bbox } = font.layout(input);
+        assert.deepEqual(
+          [bbox.minX, bbox.minY, bbox.maxX, bbox.maxY, bbox.width, bbox.height],
+          [0, 0, 0, 0, 0, 0],
+        );
+      }
+    });
+
+    it('should not include the origin in a run with a positive left bearing', function () {
+      assert.equal(font.layout('I').bbox.minX, 90);
+    });
+
     it('should get a glyph width', () =>
       assert.equal(font.getGlyph(5).advanceWidth, 615));
   });
