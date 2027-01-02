@@ -31,16 +31,23 @@ export default class WOFF2Glyph extends TTFGlyph {
   }
 
   _getCBox(internal) {
-    // What a variation starts from is the box in the glyph's header, as it
-    // is for a TTFGlyph. The path's own would be the varied glyph's, and
-    // decoding that is what is asking.
-    if (internal && this._font._variationProcessor) {
-      let glyph = this._font._transformedGlyphs[this.id];
-      return Object.freeze(
-        new BBox(glyph.xMin, glyph.yMin, glyph.xMax, glyph.yMax),
-      );
+    // Like a TTFGlyph, a varied glyph measures its path. Otherwise, and when
+    // decoding a variation asks for the box it starts from, the box is the
+    // control box decoded with the glyph: stored in the font, or computed
+    // from its points.
+    if (this._font._variationProcessor && !internal) {
+      return this.path.cbox;
     }
 
-    return this.path.bbox;
+    let glyph = this._font._transformedGlyphs[this.id];
+    if (!glyph) {
+      // A glyph id past the end of the font has nothing decoded, so, like
+      // a TTFGlyph without data, it has an empty box.
+      return Object.freeze(new BBox(0, 0, 0, 0));
+    }
+
+    return Object.freeze(
+      new BBox(glyph.xMin, glyph.yMin, glyph.xMax, glyph.yMax),
+    );
   }
 }
