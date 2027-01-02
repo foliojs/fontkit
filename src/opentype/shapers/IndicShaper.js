@@ -1079,10 +1079,12 @@ function finalReordering(font, glyphs, plan) {
       }
     }
 
-    // Apply 'init' to the Left Matra if it's a word start.
+    // Apply 'init' to the Left Matra if it's a word start. Like HarfBuzz, it is
+    // not one after a letter, a mark, a format character or an unassigned one.
     if (
       glyphs[start].shaperInfo.position === POSITIONS.Pre_M &&
-      (!start || !/Cf|Mn/.test(getCategory(glyphs[start - 1].codePoints[0])))
+      (!start ||
+        !/^(L|M|C[fnos])/.test(getCategory(glyphs[start - 1].codePoints[0])))
     ) {
       glyphs[start].features.init = true;
     }
