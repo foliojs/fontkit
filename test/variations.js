@@ -288,6 +288,55 @@ describe('variations', function () {
       assert.equal(glyph.advanceWidth, 586);
       assert.equal(glyph.advanceHeight, 990);
     });
+
+    describe('left phantom point', function () {
+      // left-phantom-variations.ttf moves the left phantom point of its glyph
+      // a by 51 at wght 800, and that of its composite b by 30, but not the
+      // points of a or the offset of b's component c
+      let font = fontkit.openSync(
+        new URL('data/left-phantom-variations.ttf', import.meta.url),
+      );
+
+      it('moves the outline by the varied left phantom point', function () {
+        // the left phantom point is the origin, so FreeType and HarfBuzz
+        // move a left by 51 at wght 800
+        let glyph = font.getVariation({ wght: 800 }).glyphsForString('a')[0];
+        assert.equal(glyph.path.toSVG(), 'M49 0L49 500L349 500L349 0Z');
+        let { minX, maxX } = glyph.bbox;
+        assert.deepEqual([minX, maxX], [49, 349]);
+        assert.equal(glyph.advanceWidth, 530);
+
+        // and FreeType rounds the 25.5 of wght 600 like the points
+        glyph = font.getVariation({ wght: 600 }).glyphsForString('a')[0];
+        assert.equal(glyph.path.toSVG(), 'M74 0L74 500L374 500L374 0Z');
+
+        // and rounds the 6.375 of wght 450 down
+        glyph = font.getVariation({ wght: 450 }).glyphsForString('a')[0];
+        assert.equal(glyph.path.toSVG(), 'M94 0L94 500L394 500L394 0Z');
+      });
+
+      it('moves a composite by its own left phantom point', function () {
+        // c moves left by 70 by itself, but by 30 with b, as in FreeType
+        // and HarfBuzz
+        let [b, c] = font.getVariation({ wght: 800 }).glyphsForString('bc');
+        assert.equal(b.path.toSVG(), 'M170 300L170 400L270 400L270 300Z');
+        assert.equal(c.path.toSVG(), 'M-70 0L-70 100L30 100L30 0Z');
+      });
+
+      it('moves a glyph whose left side bearing is not its xMin', function () {
+        // glyph 5 of PhantomTest-VF.ttf has an xMin of -36 but a left side
+        // bearing of -1000, so FreeType and HarfBuzz draw it from x = -1000
+        // even at the default instance
+        let glyph = fontkit
+          .openSync(
+            new URL('data/PhantomTest/PhantomTest-VF.ttf', import.meta.url),
+          )
+          .getVariation({ wght: 200 })
+          .getGlyph(5);
+        let { minX, maxX } = glyph.cbox;
+        assert.deepEqual([minX, maxX], [-1000, -860]);
+      });
+    });
   });
 
   describe('delta rounding', function () {
